@@ -25,7 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -33,9 +33,10 @@ import java.io.OutputStreamWriter
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val budgetViewModel = ViewModelProvider(this)[BudgetViewModel::class.java]
         setContent {
             MaterialTheme(colorScheme = CashFlowDarkColorScheme) {
-                MainScreen()
+                MainScreen(viewModel = budgetViewModel)
             }
         }
     }
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: BudgetViewModel = viewModel()) {
+fun MainScreen(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
