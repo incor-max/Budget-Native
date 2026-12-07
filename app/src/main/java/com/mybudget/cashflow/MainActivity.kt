@@ -1,15 +1,34 @@
 package com.mybudget.cashflow
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,46 +38,6 @@ class MainActivity : ComponentActivity() {
                 MainScreen()
             }
         }
-
-@Composable
-fun MainScreen(viewModel: BudgetViewModel = viewModel()) {
-    val uiState by viewModel.uiState.collectAsState()
-
-    Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = BgCard) {
-                NavigationBarItem(
-                    selected = uiState.activeTab == "budget",
-                    onClick = { viewModel.switchTab("budget") },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("Бюджет") }
-                )
-                NavigationBarItem(
-                    selected = uiState.activeTab == "categories",
-                    onClick = { viewModel.switchTab("categories") },
-                    icon = { Icon(Icons.Default.List, contentDescription = null) },
-                    label = { Text("Статьи") }
-                )
-                NavigationBarItem(
-                    selected = uiState.activeTab == "notifications",
-                    onClick = { viewModel.switchTab("notifications") },
-                    icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                    label = { Text("Уведомления") }
-                )
-            }
-        },
-        containerColor = BgMain
-    ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            when (uiState.activeTab) {
-                "budget" -> BudgetTab(viewModel)
-                "categories" -> CategoriesTab(viewModel)
-                "notifications" -> NotificationsTab(viewModel)
-            }
-        }
-    }
-}
-
     }
 }
 
@@ -106,6 +85,9 @@ fun MainScreen(viewModel: BudgetViewModel = viewModel()) {
             } catch (e: Exception) {
                 e.printStackTrace()
             }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (uiState.activeTab == "budget") {
@@ -190,6 +172,39 @@ fun MainScreen(viewModel: BudgetViewModel = viewModel()) {
                         label = { Text("Статьи") },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
                     )
+                    NavigationBarItem(
+                        selected = uiState.activeTab == "notifications",
+                        onClick = { viewModel.switchTab("notifications") },
+                        icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                        label = { Text("Уведомления") },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
+                    )
+                }
+            }
+        },
+        containerColor = BgMain
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            when (uiState.activeTab) {
+                "budget" -> BudgetTab(viewModel)
+                "categories" -> CategoriesTab(viewModel)
+                "notifications" -> NotificationsTab(viewModel)
+            }
+        }
+    }
+
+    if (showAddTxDialog) {
+        AddTransactionDialog(viewModel = viewModel, onDismiss = { showAddTxDialog = false })
+    }
+
+    if (showBackupDialog) {
+        BackupDialog(
+            onDismiss = { showBackupDialog = false },
+            onExport = { exportLauncher.launch("cashflow_backup_${System.currentTimeMillis()}.json") },
+            onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) }
+        )
+    }
+}
 
 @Composable
 fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
@@ -263,8 +278,6 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                         }
                     }
                 }
-
-                    NavigationBarItem(
 
                 OutlinedTextField(
                     value = comment,
@@ -360,40 +373,4 @@ fun BackupDialog(onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Un
         }
     }
 }
-
-                        selected = uiState.activeTab == "notifications",
-                        onClick = { viewModel.switchTab("notifications") },
-                        icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                        label = { Text("Уведомления") },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
-                    )
-                }
-            }
-        },
-        containerColor = BgMain
-    ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            when (uiState.activeTab) {
-                "budget" -> BudgetTab(viewModel)
-                "categories" -> CategoriesTab(viewModel)
-                "notifications" -> NotificationsTab(viewModel)
-            }
-        }
-    }
-
-    if (showAddTxDialog) {
-        AddTransactionDialog(viewModel = viewModel, onDismiss = { showAddTxDialog = false })
-    }
-
-    if (showBackupDialog) {
-        BackupDialog(
-            onDismiss = { showBackupDialog = false },
-            onExport = { exportLauncher.launch("cashflow_backup_${System.currentTimeMillis()}.json") },
-            onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) }
-        )
-    }
-}
-
-        }
-    }
 

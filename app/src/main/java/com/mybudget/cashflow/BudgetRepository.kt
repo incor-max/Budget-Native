@@ -55,6 +55,7 @@ class BudgetRepository(context: Context) {
             e.printStackTrace()
         }
         return list
+    }
 
     fun saveDatabase(database: Map<String, MonthData>, notifications: List<NotificationItem>) {
         try {

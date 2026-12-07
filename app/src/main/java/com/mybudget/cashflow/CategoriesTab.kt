@@ -46,6 +46,19 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
                 Text("Расходы", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
 
+            Button(
+                onClick = { selectedType = "income" },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (selectedType == "income") AccentGreenDim else Color.Transparent,
+                    contentColor = if (selectedType == "income") AccentGreen else TextSecondary
+                ),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.weight(1f).height(38.dp)
+            ) {
+                Text("Доходы", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { showAddDialog = true },
@@ -69,8 +82,6 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
             }
         }
 
-            Button(
-                onClick = { selectedType = "income" },
         val list = if (selectedType == "income") monthData.categories.income else monthData.categories.expense
 
         Card(
@@ -188,14 +199,3 @@ fun AddCategoryDialog(type: String, onDismiss: () -> Unit, onAdd: (String) -> Un
         }
     }
 }
-
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (selectedType == "income") AccentGreenDim else Color.Transparent,
-                    contentColor = if (selectedType == "income") AccentGreen else TextSecondary
-                ),
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier.weight(1f).height(38.dp)
-            ) {
-                Text("Доходы", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-        }

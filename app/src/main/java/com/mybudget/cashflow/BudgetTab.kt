@@ -135,7 +135,18 @@ fun PlanInputField(initialValue: Double, onValueChange: (Double) -> Unit, modifi
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = BgInput, unfocusedContainerColor = BgInput,
+            focusedContainerColor = BgInput,
+            unfocusedContainerColor = BgInput,
+            focusedBorderColor = AccentGreen,
+            unfocusedBorderColor = BorderColor,
+            focusedTextColor = TextPrimary,
+            unfocusedTextColor = TextPrimary
+        ),
+        shape = RoundedCornerShape(6.dp),
+        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, textAlign = TextAlign.End),
+        modifier = modifier.width(80.dp).height(42.dp)
+    )
+}
 
 @Composable
 fun BudgetSectionCard(
@@ -226,14 +237,7 @@ fun BudgetSectionCard(
         }
     }
 }
-            focusedBorderColor = AccentGreen, unfocusedBorderColor = BorderColor,
-            focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
-        ),
-        shape = RoundedCornerShape(6.dp),
-        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, textAlign = TextAlign.End),
-        modifier = modifier.width(80.dp).height(42.dp)
-    )
-}
+
 
 
 @Composable
