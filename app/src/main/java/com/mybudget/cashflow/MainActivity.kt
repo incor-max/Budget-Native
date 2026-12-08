@@ -282,27 +282,37 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
             shape = RoundedCornerShape(16.dp),
             color = BgCard,
             border = BorderStroke(1.dp, BorderDark),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Новая операция", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Закрыть",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(22.dp).clickable { onDismiss() }
-                    )
+                    Text("Новая операция", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable { onDismiss() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Закрыть",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
 
                 Row(
@@ -317,7 +327,7 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .height(34.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (expenseSelected) GreenAccent.copy(alpha = 0.16f) else Color.Transparent)
                             .then(if (expenseSelected) Modifier.border(1.5.dp, GreenAccent, RoundedCornerShape(8.dp)) else Modifier)
@@ -327,14 +337,14 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Расход", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (expenseSelected) GreenAccent else TextSecondary)
+                        Text("Расход", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (expenseSelected) GreenAccent else TextSecondary)
                     }
 
                     val incomeSelected = txType == "income"
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .height(34.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (incomeSelected) GreenAccent.copy(alpha = 0.16f) else Color.Transparent)
                             .then(if (incomeSelected) Modifier.border(1.5.dp, GreenAccent, RoundedCornerShape(8.dp)) else Modifier)
@@ -344,43 +354,43 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Доход", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (incomeSelected) GreenAccent else TextSecondary)
+                        Text("Доход", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (incomeSelected) GreenAccent else TextSecondary)
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Статья", fontSize = 12.sp, color = TextSecondary)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Статья", fontSize = 11.sp, color = TextSecondary)
                     if (categories.isEmpty()) {
-                        Text("Нет доступных статей.", fontSize = 12.sp, color = AccentRed)
+                        Text("Нет доступных статей.", fontSize = 11.sp, color = AccentRed)
                     } else {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 175.dp)
+                                .heightIn(max = 130.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 categories.forEach { cat ->
                                     val isSelected = selectedCategory == cat
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(RoundedCornerShape(6.dp))
                                             .background(if (isSelected) GreenAccent.copy(alpha = 0.16f) else BgInput)
                                             .border(
-                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                width = 1.dp,
                                                 color = if (isSelected) GreenAccent else BorderDark,
-                                                shape = RoundedCornerShape(8.dp)
+                                                shape = RoundedCornerShape(6.dp)
                                             )
                                             .clickable { selectedCategory = cat }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = cat,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                             color = if (isSelected) GreenAccent else TextPrimary
                                         )
@@ -391,16 +401,16 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(modifier = Modifier.weight(0.38f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Сумма (₽)", fontSize = 12.sp, color = TextSecondary)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.weight(0.38f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Сумма (₽)", fontSize = 11.sp, color = TextSecondary)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
+                                .height(38.dp)
                                 .background(BgInput, RoundedCornerShape(8.dp))
                                 .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 10.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             BasicTextField(
@@ -413,12 +423,12 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = TextStyle(fontSize = 14.sp, color = TextPrimary),
+                                textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
                                     if (amountStr.isEmpty()) {
-                                        Text("0", fontSize = 14.sp, color = TextSecondary)
+                                        Text("0", fontSize = 13.sp, color = TextSecondary)
                                     }
                                     innerTextField()
                                 }
@@ -426,27 +436,27 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                         }
                     }
 
-                    Column(modifier = Modifier.weight(0.62f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Комментарий", fontSize = 12.sp, color = TextSecondary)
+                    Column(modifier = Modifier.weight(0.62f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Комментарий", fontSize = 11.sp, color = TextSecondary)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
+                                .height(38.dp)
                                 .background(BgInput, RoundedCornerShape(8.dp))
                                 .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 10.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             BasicTextField(
                                 value = comment,
                                 onValueChange = { comment = it },
                                 singleLine = true,
-                                textStyle = TextStyle(fontSize = 14.sp, color = TextPrimary),
+                                textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
                                     if (comment.isEmpty()) {
-                                        Text("Например: магазин", fontSize = 14.sp, color = TextSecondary)
+                                        Text("Например: магазин", fontSize = 13.sp, color = TextSecondary)
                                     }
                                     innerTextField()
                                 }
@@ -455,17 +465,16 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = onDismiss,
                         colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
                         border = BorderStroke(1.dp, BorderDark),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(44.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
                     ) {
-                        Text("Отмена", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("Отмена", fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
 
                     Button(
@@ -478,9 +487,10 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GreenAccent, contentColor = Color.Black),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(44.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
                     ) {
-                        Text("Добавить", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("Добавить", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
