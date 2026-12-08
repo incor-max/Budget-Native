@@ -9,26 +9,38 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModelProvider
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+
+private val GreenAccent = Color(0xFF2EA043)
+private val BorderDark = Color(0xFF30363D)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,37 +103,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
     Scaffold(
         topBar = {
-            if (uiState.activeTab == "budget") {
-                TopAppBar(
-                    title = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = { viewModel.changeMonth(-1) }) {
-                                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = null, tint = TextPrimary)
-                            }
-                            Text(
-                                text = "${months[uiState.currentMonth]} ${uiState.currentYear}",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
-                            IconButton(onClick = { viewModel.changeMonth(1) }) {
-                                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = TextPrimary)
-                            }
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { showBackupDialog = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = AccentGreen)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = BgCard)
-                )
-            } else {
+            if (uiState.activeTab != "budget") {
                 TopAppBar(
                     title = {
                         Text(
@@ -133,7 +115,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                     },
                     actions = {
                         IconButton(onClick = { showBackupDialog = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = AccentGreen)
+                            Icon(Icons.Default.Settings, contentDescription = null, tint = GreenAccent)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = BgCard)
@@ -142,43 +124,46 @@ fun MainScreen(viewModel: BudgetViewModel) {
         },
         bottomBar = {
             Column {
-                if (uiState.activeTab == "budget") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        FloatingActionButton(
-                            onClick = { showAddTxDialog = true },
-                            containerColor = AccentGreen,
-                            contentColor = Color.Black,
-                            shape = RoundedCornerShape(24.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                        }
-                    }
-                }
-
-                NavigationBar(containerColor = BgCard, tonalElevation = 8.dp) {
+                Divider(color = BorderDark.copy(alpha = 0.6f), thickness = 0.5.dp)
+                NavigationBar(containerColor = BgMain, tonalElevation = 0.dp) {
                     NavigationBarItem(
                         selected = uiState.activeTab == "budget",
                         onClick = { viewModel.switchTab("budget") },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Бюджет") },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
+                        label = { Text("Бюджет", fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = GreenAccent,
+                            selectedTextColor = GreenAccent,
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary,
+                            indicatorColor = Color.Transparent
+                        )
                     )
                     NavigationBarItem(
                         selected = uiState.activeTab == "categories",
                         onClick = { viewModel.switchTab("categories") },
                         icon = { Icon(Icons.Default.List, contentDescription = null) },
-                        label = { Text("Статьи") },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
+                        label = { Text("Статьи", fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = GreenAccent,
+                            selectedTextColor = GreenAccent,
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary,
+                            indicatorColor = Color.Transparent
+                        )
                     )
                     NavigationBarItem(
                         selected = uiState.activeTab == "notifications",
                         onClick = { viewModel.switchTab("notifications") },
                         icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                        label = { Text("Уведомления") },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = AccentGreen, selectedTextColor = AccentGreen, unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary, indicatorColor = BgCardHover)
+                        label = { Text("Уведомления", fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = GreenAccent,
+                            selectedTextColor = GreenAccent,
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary,
+                            indicatorColor = Color.Transparent
+                        )
                     )
                 }
             }
@@ -190,6 +175,66 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 "budget" -> BudgetTab(viewModel)
                 "categories" -> CategoriesTab(viewModel)
                 "notifications" -> NotificationsTab(viewModel)
+            }
+
+            if (uiState.activeTab == "budget") {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.Center),
+                        shape = CircleShape,
+                        color = Color(0xEB1B2026),
+                        border = BorderStroke(1.dp, BorderDark),
+                        shadowElevation = 8.dp
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { viewModel.changeMonth(-1) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("<", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                            }
+                            Text(
+                                text = "${months[uiState.currentMonth]} ${uiState.currentYear}",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { viewModel.changeMonth(1) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(">", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                            }
+                        }
+                    }
+
+                    FloatingActionButton(
+                        onClick = { showAddTxDialog = true },
+                        containerColor = GreenAccent,
+                        contentColor = Color.Black,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(56.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Добавить операцию", modifier = Modifier.size(26.dp))
+                    }
+                }
             }
         }
     }
@@ -207,115 +252,220 @@ fun MainScreen(viewModel: BudgetViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
     val monthData = viewModel.getCurrentMonthData()
     var txType by remember { mutableStateOf("expense") }
-    var selectedCategory by remember { mutableStateOf("") }
+    var selectedCategory by remember {
+        mutableStateOf(monthData.categories.expense.firstOrNull() ?: "")
+    }
     var amountStr by remember { mutableStateOf("") }
     var comment by remember { mutableStateOf("") }
 
     val categories = if (txType == "income") monthData.categories.income else monthData.categories.expense
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = BgCard,
-            border = BorderStroke(1.dp, BorderColor),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
+            border = BorderStroke(1.dp, BorderDark),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Новая операция", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Новая операция", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Закрыть",
+                        tint = TextSecondary,
+                        modifier = Modifier.size(22.dp).clickable { onDismiss() }
+                    )
+                }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(BgInput, RoundedCornerShape(8.dp)).border(1.dp, BorderColor, RoundedCornerShape(8.dp)).padding(3.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BgInput, RoundedCornerShape(10.dp))
+                        .border(1.dp, BorderDark, RoundedCornerShape(10.dp))
+                        .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Button(
-                        onClick = { txType = "expense"; selectedCategory = "" },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (txType == "expense") AccentRedDim else Color.Transparent, contentColor = if (txType == "expense") AccentRed else TextSecondary),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.weight(1f).height(38.dp)
+                    val expenseSelected = txType == "expense"
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (expenseSelected) GreenAccent.copy(alpha = 0.16f) else Color.Transparent)
+                            .then(if (expenseSelected) Modifier.border(1.5.dp, GreenAccent, RoundedCornerShape(8.dp)) else Modifier)
+                            .clickable {
+                                txType = "expense"
+                                selectedCategory = monthData.categories.expense.firstOrNull() ?: ""
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("Расход", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Расход", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (expenseSelected) GreenAccent else TextSecondary)
                     }
 
-                    Button(
-                        onClick = { txType = "income"; selectedCategory = "" },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (txType == "income") AccentGreenDim else Color.Transparent, contentColor = if (txType == "income") AccentGreen else TextSecondary),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.weight(1f).height(38.dp)
+                    val incomeSelected = txType == "income"
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (incomeSelected) GreenAccent.copy(alpha = 0.16f) else Color.Transparent)
+                            .then(if (incomeSelected) Modifier.border(1.5.dp, GreenAccent, RoundedCornerShape(8.dp)) else Modifier)
+                            .clickable {
+                                txType = "income"
+                                selectedCategory = monthData.categories.income.firstOrNull() ?: ""
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("Доход", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Доход", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (incomeSelected) GreenAccent else TextSecondary)
                     }
                 }
 
-                OutlinedTextField(
-                    value = amountStr,
-                    onValueChange = { amountStr = it },
-                    placeholder = { Text("Сумма (₽)", color = TextSecondary) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = BgInput, unfocusedContainerColor = BgInput, focusedBorderColor = AccentGreen, unfocusedBorderColor = BorderColor, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text("Выберите статью:", fontSize = 12.sp, color = TextSecondary)
-                if (categories.isEmpty()) {
-                    Text("Нет доступных статей.", fontSize = 12.sp, color = AccentRed)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.heightIn(max = 150.dp)) {
-                        categories.forEach { cat ->
-                            Button(
-                                onClick = { selectedCategory = cat },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (selectedCategory == cat) AccentGreenDim else BgInput, contentColor = if (selectedCategory == cat) AccentGreen else TextPrimary),
-                                border = BorderStroke(1.dp, if (selectedCategory == cat) AccentGreen else BorderColor),
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.fillMaxWidth().height(36.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Статья", fontSize = 12.sp, color = TextSecondary)
+                    if (categories.isEmpty()) {
+                        Text("Нет доступных статей.", fontSize = 12.sp, color = AccentRed)
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 175.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(cat, fontSize = 13.sp)
+                                categories.forEach { cat ->
+                                    val isSelected = selectedCategory == cat
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isSelected) GreenAccent.copy(alpha = 0.16f) else BgInput)
+                                            .border(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = if (isSelected) GreenAccent else BorderDark,
+                                                shape = RoundedCornerShape(8.dp)
+                                            )
+                                            .clickable { selectedCategory = cat }
+                                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                                    ) {
+                                        Text(
+                                            text = cat,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (isSelected) GreenAccent else TextPrimary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                OutlinedTextField(
-                    value = comment,
-                    onValueChange = { comment = it },
-                    placeholder = { Text("Комментарий", color = TextSecondary) },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = BgInput, unfocusedContainerColor = BgInput, focusedBorderColor = AccentGreen, unfocusedBorderColor = BorderColor, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.weight(0.38f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Сумма (₽)", fontSize = 12.sp, color = TextSecondary)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .background(BgInput, RoundedCornerShape(8.dp))
+                                .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            BasicTextField(
+                                value = amountStr,
+                                onValueChange = { newVal ->
+                                    val filtered = newVal.filter { it.isDigit() || it == '.' || it == ',' }
+                                    if (filtered.count { it == '.' || it == ',' } <= 1) {
+                                        amountStr = filtered
+                                    }
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                textStyle = TextStyle(fontSize = 14.sp, color = TextPrimary),
+                                cursorBrush = SolidColor(GreenAccent),
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { innerTextField ->
+                                    if (amountStr.isEmpty()) {
+                                        Text("0", fontSize = 14.sp, color = TextSecondary)
+                                    }
+                                    innerTextField()
+                                }
+                            )
+                        }
+                    }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                    Column(modifier = Modifier.weight(0.62f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Комментарий", fontSize = 12.sp, color = TextSecondary)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .background(BgInput, RoundedCornerShape(8.dp))
+                                .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            BasicTextField(
+                                value = comment,
+                                onValueChange = { comment = it },
+                                singleLine = true,
+                                textStyle = TextStyle(fontSize = 14.sp, color = TextPrimary),
+                                cursorBrush = SolidColor(GreenAccent),
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { innerTextField ->
+                                    if (comment.isEmpty()) {
+                                        Text("Например: магазин", fontSize = 14.sp, color = TextSecondary)
+                                    }
+                                    innerTextField()
+                                }
+                            )
+                        }
+                    }
+                }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = onDismiss,
                         colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
-                        border = BorderStroke(1.dp, BorderColor),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f)
+                        border = BorderStroke(1.dp, BorderDark),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(44.dp)
                     ) {
-                        Text("Отмена")
+                        Text("Отмена", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
 
                     Button(
                         onClick = {
-                            val amount = amountStr.toDoubleOrNull() ?: 0.0
+                            val amount = amountStr.replace(',', '.').toDoubleOrNull() ?: 0.0
                             if (amount > 0 && selectedCategory.isNotBlank()) {
                                 viewModel.addTransaction(txType, selectedCategory, amount, comment.trim())
                                 onDismiss()
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = Color.Black),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenAccent, contentColor = Color.Black),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(44.dp)
                     ) {
-                        Text("Сохранить", fontWeight = FontWeight.Bold)
+                        Text("Добавить", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

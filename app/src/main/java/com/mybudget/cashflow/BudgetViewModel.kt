@@ -13,7 +13,8 @@ data class BudgetUiState(
     val currentMonth: Int = Calendar.getInstance().get(Calendar.MONTH), // 0-11
     val activeTab: String = "budget", // "budget", "categories", "notifications"
     val database: MutableMap<String, MonthData> = mutableMapOf(),
-    val notifications: MutableList<NotificationItem> = mutableListOf()
+    val notifications: MutableList<NotificationItem> = mutableListOf(),
+    val version: Long = 0L
 )
 
 class BudgetViewModel(application: Application) : AndroidViewModel(application) {
@@ -67,7 +68,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
             db[key] = MonthData(initialCategories, initialPlans, mutableListOf())
             save()
-            _uiState.update { it.copy(database = db) }
+            _uiState.update { it.copy(database = db, version = it.version + 1) }
         }
     }
 
@@ -141,7 +142,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val monthData = db[key] ?: return
         monthData.plans["${type}_${category}"] = value
         save()
-        _uiState.update { it.copy(database = db) }
+        _uiState.update { it.copy(database = db, version = it.version + 1) }
     }
 
     fun addTransaction(type: String, category: String, amount: Double, comment: String) {
@@ -159,7 +160,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         )
         monthData.operations.add(newOp)
         save()
-        _uiState.update { it.copy(database = db) }
+        _uiState.update { it.copy(database = db, version = it.version + 1) }
     }
 
     fun deleteTransaction(opId: String) {
@@ -168,7 +169,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val monthData = db[key] ?: return
         monthData.operations.removeIf { it.id == opId }
         save()
-        _uiState.update { it.copy(database = db) }
+        _uiState.update { it.copy(database = db, version = it.version + 1) }
     }
 
     fun getCurrentMonthData(): MonthData {
@@ -186,7 +187,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         if (!list.contains(name)) {
             list.add(name)
             save()
-            _uiState.update { it.copy(database = db) }
+            _uiState.update { it.copy(database = db, version = it.version + 1) }
         }
     }
 
@@ -201,7 +202,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             monthData.plans.remove("${type}_${catName}")
             monthData.operations.removeIf { it.type == type && it.category == catName }
             save()
-            _uiState.update { it.copy(database = db) }
+            _uiState.update { it.copy(database = db, version = it.version + 1) }
         }
     }
 
@@ -236,14 +237,14 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         save()
-        _uiState.update { it.copy(database = db) }
+        _uiState.update { it.copy(database = db, version = it.version + 1) }
     }
 
     fun addNotification(item: NotificationItem) {
         val list = _uiState.value.notifications
         list.add(item)
         save()
-        _uiState.update { it.copy(notifications = list) }
+        _uiState.update { it.copy(notifications = list, version = it.version + 1) }
     }
 
     fun toggleNotification(id: String, enabled: Boolean) {
@@ -253,7 +254,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             val old = list[idx]
             list[idx] = old.copy(enabled = enabled)
             save()
-            _uiState.update { it.copy(notifications = list) }
+            _uiState.update { it.copy(notifications = list, version = it.version + 1) }
         }
     }
 
@@ -261,7 +262,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val list = _uiState.value.notifications
         list.removeIf { it.id == id }
         save()
-        _uiState.update { it.copy(notifications = list) }
+        _uiState.update { it.copy(notifications = list, version = it.version + 1) }
     }
 
 
@@ -272,7 +273,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
     fun importBackupJson(jsonString: String): Boolean {
         val res = repository.importFromJsonString(jsonString)
         if (res != null) {
-            _uiState.update { it.copy(database = res.first, notifications = res.second) }
+            _uiState.update { it.copy(database = res.first, notifications = res.second, version = it.version + 1) }
             ensureMonthExists(_uiState.value.currentYear, _uiState.value.currentMonth)
             return true
         }

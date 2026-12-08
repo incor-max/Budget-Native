@@ -2,34 +2,45 @@ package com.mybudget.cashflow
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+private val BudgetGreen = Color(0xFF2EA043)
+private val BudgetRed = Color(0xFFF85149)
+private val BudgetBorder = Color(0xFF30363D)
 
 @Composable
 fun BudgetTab(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val monthData = viewModel.getCurrentMonthData()
+    val monthKey = viewModel.getMonthKey(uiState.currentYear, uiState.currentMonth)
 
-    val incomeFacts = remember(monthData) {
+    val incomeFacts = remember(uiState.version, monthKey) {
         val map = mutableMapOf<String, Double>()
         monthData.operations.filter { it.type == "income" }.forEach {
             map[it.category] = (map[it.category] ?: 0.0) + it.amount
@@ -37,7 +48,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
         map
     }
 
-    val expenseFacts = remember(monthData) {
+    val expenseFacts = remember(uiState.version, monthKey) {
         val map = mutableMapOf<String, Double>()
         monthData.operations.filter { it.type == "expense" }.forEach {
             map[it.category] = (map[it.category] ?: 0.0) + it.amount
@@ -60,43 +71,71 @@ fun BudgetTab(viewModel: BudgetViewModel) {
         val fact = expenseFacts[cat] ?: 0.0
         totalExpensePlan += plan
         totalExpenseFact += fact
-        if (fact > plan) totalExpenseOverrun += (fact - plan)
+        if (plan > 0 && fact > plan) totalExpenseOverrun += (fact - plan)
     }
 
     val rollingBalance = viewModel.calculateRollingBalance(uiState.currentYear, uiState.currentMonth)
+    val balanceColor = if (rollingBalance >= 0) BudgetGreen else BudgetRed
     var selectedDetailsCat by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(BgMain).padding(12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgMain)
+            .padding(horizontal = 12.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SummaryCard("Доходы", MoneyUtils.format(totalIncomeFact), AccentGreen, Modifier.weight(1f))
-                SummaryCard("Расходы", MoneyUtils.format(totalExpenseFact), AccentRed, Modifier.weight(1f))
-                SummaryCard("Остаток", MoneyUtils.format(rollingBalance), TextPrimary, Modifier.weight(1f))
+                SummaryCard("Доходы", MoneyUtils.format(totalIncomeFact), BudgetGreen, Modifier.weight(1f))
+                SummaryCard("Расходы", MoneyUtils.format(totalExpenseFact), BudgetRed, Modifier.weight(1f))
+                SummaryCard("Остаток", MoneyUtils.format(rollingBalance), balanceColor, Modifier.weight(1f))
             }
         }
         item {
             BudgetSectionCard(
-                title = "Доходы", categories = monthData.categories.income, type = "income",
-                plans = monthData.plans, facts = incomeFacts, totalPlan = totalIncomePlan, totalFact = totalIncomeFact,
+                title = "Доходы",
+                categories = monthData.categories.income,
+                type = "income",
+                monthKey = monthKey,
+                plans = monthData.plans,
+                facts = incomeFacts,
+                totalPlan = totalIncomePlan,
+                totalFact = totalIncomeFact,
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("income", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("income", cat) }
             )
         }
         item {
             BudgetSectionCard(
-                title = "Расходы", categories = monthData.categories.expense, type = "expense",
-                plans = monthData.plans, facts = expenseFacts, totalPlan = totalExpensePlan, totalFact = totalExpenseFact, totalOverrun = totalExpenseOverrun,
+                title = "Расходы",
+                categories = monthData.categories.expense,
+                type = "expense",
+                monthKey = monthKey,
+                plans = monthData.plans,
+                facts = expenseFacts,
+                totalPlan = totalExpensePlan,
+                totalFact = totalExpenseFact,
+                totalOverrun = totalExpenseOverrun,
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("expense", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("expense", cat) }
             )
         }
+        item {
+            Spacer(modifier = Modifier.height(80.dp))
+        }
     }
 
     selectedDetailsCat?.let { (type, category) ->
-        CategoryDetailsDialog(type = type, category = category, monthData = monthData, onDismiss = { selectedDetailsCat = null }, onDeleteOp = { viewModel.deleteTransaction(it) })
+        CategoryDetailsDialog(
+            type = type,
+            category = category,
+            monthData = monthData,
+            version = uiState.version,
+            onDismiss = { selectedDetailsCat = null },
+            onDeleteOp = { viewModel.deleteTransaction(it) }
+        )
     }
 }
 
@@ -106,46 +145,104 @@ fun SummaryCard(title: String, value: String, color: Color, modifier: Modifier =
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = BorderStroke(1.dp, BorderColor),
-        shape = RoundedCornerShape(10.dp)
+        border = BorderStroke(1.dp, BudgetBorder),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(title, fontSize = 11.sp, color = TextSecondary, maxLines = 1)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+            Text(title, fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = value,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
-@Composable
-fun PlanInputField(initialValue: Double, onValueChange: (Double) -> Unit, modifier: Modifier = Modifier) {
-    var text by remember(initialValue) { mutableStateOf(if (initialValue > 0) initialValue.toInt().toString() else "") }
+private fun formatPlanInput(value: Double): String {
+    if (value <= 0.0) return ""
+    return if (value % 1.0 == 0.0) {
+        value.toLong().toString()
+    } else {
+        value.toString().replace('.', ',')
+    }
+}
 
-    OutlinedTextField(
-        value = text,
-        onValueChange = { newVal ->
-            if (newVal.all { it.isDigit() }) {
-                text = newVal
-                onValueChange(newVal.toDoubleOrNull() ?: 0.0)
+@Composable
+fun PlanInputField(
+    initialValue: Double,
+    monthKey: String,
+    categoryKey: String,
+    onValueChange: (Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var text by remember(monthKey, categoryKey) { mutableStateOf(formatPlanInput(initialValue)) }
+    var isFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialValue, monthKey, categoryKey) {
+        if (!isFocused) {
+            val currentParsed = text.replace(',', '.').toDoubleOrNull() ?: 0.0
+            if (currentParsed != initialValue) {
+                text = formatPlanInput(initialValue)
             }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        singleLine = true,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = BgInput,
-            unfocusedContainerColor = BgInput,
-            focusedBorderColor = AccentGreen,
-            unfocusedBorderColor = BorderColor,
-            focusedTextColor = TextPrimary,
-            unfocusedTextColor = TextPrimary
-        ),
-        shape = RoundedCornerShape(6.dp),
-        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, textAlign = TextAlign.End),
-        modifier = modifier.width(80.dp).height(42.dp)
-    )
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .height(34.dp)
+            .background(BgInput, RoundedCornerShape(8.dp))
+            .border(1.dp, if (isFocused) BudgetGreen else BudgetBorder, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = { newVal ->
+                val filtered = newVal.filter { it.isDigit() || it == '.' || it == ',' }
+                if (filtered.count { it == '.' || it == ',' } <= 1) {
+                    text = filtered
+                    onValueChange(filtered.replace(',', '.').toDoubleOrNull() ?: 0.0)
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = TextStyle(
+                fontSize = 14.sp,
+                color = TextPrimary,
+                textAlign = TextAlign.End
+            ),
+            cursorBrush = SolidColor(BudgetGreen),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { isFocused = it.isFocused },
+            decorationBox = { innerTextField ->
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    if (text.isEmpty()) {
+                        Text(
+                            text = "0",
+                            fontSize = 14.sp,
+                            color = TextSecondary.copy(alpha = 0.6f),
+                            textAlign = TextAlign.End
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -153,6 +250,7 @@ fun BudgetSectionCard(
     title: String,
     categories: List<String>,
     type: String,
+    monthKey: String,
     plans: Map<String, Double>,
     facts: Map<String, Double>,
     totalPlan: Double,
@@ -164,72 +262,98 @@ fun BudgetSectionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = BgCard),
-        border = BorderStroke(1.dp, BorderColor),
-        shape = RoundedCornerShape(12.dp)
+        border = BorderStroke(1.dp, BudgetBorder),
+        shape = RoundedCornerShape(14.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, modifier = Modifier.padding(bottom = 8.dp))
-            
-            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("СТАТЬЯ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.44f))
-                Text("ПЛАН", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.weight(0.28f))
-                Text("ФАКТ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.weight(0.28f))
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = title,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("СТАТЬЯ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.40f))
+                Text("ПЛАН", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
+                Text("ФАКТ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
             }
 
-            Divider(color = BorderColor, thickness = 1.dp)
+            Divider(color = BudgetBorder.copy(alpha = 0.7f), thickness = 1.dp)
 
             categories.forEach { cat ->
                 val plan = plans["${type}_$cat"] ?: 0.0
                 val fact = facts[cat] ?: 0.0
-                val isOverrun = type == "expense" && fact > plan
+                val isOverrun = type == "expense" && plan > 0 && fact > plan
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = cat,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = AccentBlue,
-                        modifier = Modifier.weight(0.44f).clickable { onCategoryClick(cat) },
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.weight(0.40f).padding(end = 6.dp).clickable { onCategoryClick(cat) },
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
                     PlanInputField(
                         initialValue = plan,
+                        monthKey = monthKey,
+                        categoryKey = "${type}_$cat",
                         onValueChange = { onPlanChange(cat, it) },
-                        modifier = Modifier.weight(0.28f)
+                        modifier = Modifier.weight(0.30f)
                     )
 
-                    Column(modifier = Modifier.weight(0.28f), horizontalAlignment = Alignment.End) {
+                    Column(
+                        modifier = Modifier.weight(0.30f).padding(start = 6.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
                         Text(
-                            MoneyUtils.format(fact),
-                            fontSize = 13.sp,
-                            color = if (isOverrun) AccentRed else TextPrimary,
-                            fontWeight = if (isOverrun) FontWeight.Bold else FontWeight.Normal,
+                            text = MoneyUtils.format(fact),
+                            fontSize = 14.sp,
+                            color = if (isOverrun) BudgetRed else TextPrimary,
+                            fontWeight = if (isOverrun) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = TextAlign.End
                         )
                         if (isOverrun) {
-                            Text("+${MoneyUtils.format(fact - plan)}", fontSize = 11.sp, color = TextSecondary, textAlign = TextAlign.End)
+                            Text(
+                                text = "+${MoneyUtils.format(fact - plan)}",
+                                fontSize = 11.sp,
+                                color = TextSecondary,
+                                textAlign = TextAlign.End
+                            )
                         }
                     }
                 }
-                Divider(color = BorderColor.copy(alpha = 0.5f), thickness = 0.5.dp)
+                Divider(color = BudgetBorder.copy(alpha = 0.45f), thickness = 0.5.dp)
             }
 
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("ИТОГО ${title.uppercase()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(0.44f))
-                Text(MoneyUtils.format(totalPlan), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(0.28f))
-                Column(modifier = Modifier.weight(0.28f), horizontalAlignment = Alignment.End) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Итого", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(0.40f))
+                Text(MoneyUtils.format(totalPlan), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
+                Column(
+                    modifier = Modifier.weight(0.30f).padding(start = 6.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
                     Text(
-                        MoneyUtils.format(totalFact),
-                        fontSize = 12.sp,
+                        text = MoneyUtils.format(totalFact),
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (type == "income") AccentGreen else AccentRed,
+                        color = if (type == "expense") BudgetRed else TextPrimary,
                         textAlign = TextAlign.End
                     )
-                    if (totalOverrun > 0) {
+                    if (type == "expense" && totalOverrun > 0) {
                         Text("+${MoneyUtils.format(totalOverrun)}", fontSize = 11.sp, color = TextSecondary, textAlign = TextAlign.End)
                     }
                 }
@@ -245,48 +369,107 @@ fun CategoryDetailsDialog(
     type: String,
     category: String,
     monthData: MonthData,
+    version: Long,
     onDismiss: () -> Unit,
     onDeleteOp: (String) -> Unit
 ) {
-    val ops = monthData.operations.filter { it.type == type && it.category == category }
-    val total = ops.sumOf { it.amount }
+    val ops = remember(version, type, category) {
+        monthData.operations.filter { it.type == type && it.category == category }
+    }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = BgCard,
-            border = BorderStroke(1.dp, BorderColor),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
+            border = BorderStroke(1.dp, BudgetBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(category, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = null, tint = TextSecondary)
-                    }
+            Column(modifier = Modifier.padding(18.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Статья: $category",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Закрыть",
+                        tint = TextSecondary,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clickable { onDismiss() }
+                    )
                 }
 
-                Text("Всего: ${MoneyUtils.format(total)}", fontSize = 13.sp, color = if (type == "income") AccentGreen else AccentRed, modifier = Modifier.padding(bottom = 12.dp))
-
                 if (ops.isEmpty()) {
-                    Text("Нет операций", fontSize = 13.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 16.dp))
+                    Text(
+                        text = "Нет операций",
+                        fontSize = 13.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(vertical = 16.dp)
+                    )
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 260.dp)) {
-                        items(ops) { op ->
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.heightIn(max = 280.dp)
+                    ) {
+                        items(ops, key = { it.id }) { op ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = BgInput),
-                                border = BorderStroke(1.dp, BorderColor),
-                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, BudgetBorder),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(MoneyUtils.format(op.amount), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (op.type == "income") AccentGreen else AccentRed)
-                                        if (op.comment.isNotBlank()) Text(op.comment, fontSize = 12.sp, color = TextPrimary)
-                                        Text(op.date, fontSize = 10.sp, color = TextSecondary)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        val prefix = if (op.type == "income") "+" else "-"
+                                        Text(
+                                            text = "$prefix${MoneyUtils.format(op.amount)}",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (op.type == "income") BudgetGreen else BudgetRed
+                                        )
+                                        if (op.comment.isNotBlank()) {
+                                            Text(
+                                                text = op.comment,
+                                                fontSize = 14.sp,
+                                                color = TextPrimary
+                                            )
+                                        }
+                                        Text(
+                                            text = op.date,
+                                            fontSize = 12.sp,
+                                            color = TextSecondary
+                                        )
                                     }
                                     IconButton(onClick = { onDeleteOp(op.id) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = null, tint = AccentRed)
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Удалить",
+                                            tint = BudgetRed,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                 }
                             }
@@ -294,15 +477,17 @@ fun CategoryDetailsDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = BgInput),
-                    border = BorderStroke(1.dp, BorderColor),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
+                    border = BorderStroke(1.dp, BudgetBorder),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
                 ) {
-                    Text("Закрыть", color = TextPrimary)
+                    Text("Закрыть", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
                 }
             }
         }
