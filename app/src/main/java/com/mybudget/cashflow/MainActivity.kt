@@ -125,12 +125,16 @@ fun MainScreen(viewModel: BudgetViewModel) {
         bottomBar = {
             Column {
                 Divider(color = BorderDark.copy(alpha = 0.6f), thickness = 0.5.dp)
-                NavigationBar(containerColor = BgMain, tonalElevation = 0.dp) {
+                NavigationBar(
+                    modifier = Modifier.height(58.dp),
+                    containerColor = BgMain,
+                    tonalElevation = 0.dp
+                ) {
                     NavigationBarItem(
                         selected = uiState.activeTab == "budget",
                         onClick = { viewModel.switchTab("budget") },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Бюджет", fontSize = 11.sp) },
+                        label = { Text("Бюджет", fontSize = 11.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GreenAccent,
                             selectedTextColor = GreenAccent,
@@ -143,7 +147,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         selected = uiState.activeTab == "categories",
                         onClick = { viewModel.switchTab("categories") },
                         icon = { Icon(Icons.Default.List, contentDescription = null) },
-                        label = { Text("Статьи", fontSize = 11.sp) },
+                        label = { Text("Статьи", fontSize = 11.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GreenAccent,
                             selectedTextColor = GreenAccent,
@@ -156,7 +160,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         selected = uiState.activeTab == "notifications",
                         onClick = { viewModel.switchTab("notifications") },
                         icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                        label = { Text("Уведомления", fontSize = 11.sp) },
+                        label = { Text("Уведомления", fontSize = 11.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GreenAccent,
                             selectedTextColor = GreenAccent,
@@ -178,14 +182,18 @@ fun MainScreen(viewModel: BudgetViewModel) {
             }
 
             if (uiState.activeTab == "budget") {
-                Box(
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
                         shape = CircleShape,
                         color = Color(0xEB1B2026),
                         border = BorderStroke(1.dp, BorderDark),
@@ -193,11 +201,14 @@ fun MainScreen(viewModel: BudgetViewModel) {
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 6.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .clickable { viewModel.changeMonth(-1) },
                                 contentAlignment = Alignment.Center
@@ -209,11 +220,11 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TextPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp)
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .clickable { viewModel.changeMonth(1) },
                                 contentAlignment = Alignment.Center
@@ -228,11 +239,9 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         containerColor = GreenAccent,
                         contentColor = Color.Black,
                         shape = CircleShape,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(56.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Добавить операцию", modifier = Modifier.size(26.dp))
+                        Icon(Icons.Default.Add, contentDescription = "Добавить операцию", modifier = Modifier.size(22.dp))
                     }
                 }
             }
@@ -275,7 +284,13 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
             border = BorderStroke(1.dp, BorderDark),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
         ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -346,8 +361,8 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                         ) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 categories.forEach { cat ->
                                     val isSelected = selectedCategory == cat
@@ -361,11 +376,11 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                                 shape = RoundedCornerShape(8.dp)
                                             )
                                             .clickable { selectedCategory = cat }
-                                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
                                         Text(
                                             text = cat,
-                                            fontSize = 13.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                             color = if (isSelected) GreenAccent else TextPrimary
                                         )

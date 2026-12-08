@@ -82,12 +82,12 @@ fun BudgetTab(viewModel: BudgetViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(BgMain)
-            .padding(horizontal = 12.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 10.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SummaryCard("Доходы", MoneyUtils.format(totalIncomeFact), BudgetGreen, Modifier.weight(1f))
                 SummaryCard("Расходы", MoneyUtils.format(totalExpenseFact), BudgetRed, Modifier.weight(1f))
                 SummaryCard("Остаток", MoneyUtils.format(rollingBalance), balanceColor, Modifier.weight(1f))
@@ -123,7 +123,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
             )
         }
         item {
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(68.dp))
         }
     }
 
@@ -151,14 +151,14 @@ fun SummaryCard(title: String, value: String, color: Color, modifier: Modifier =
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 6.dp),
+                .padding(vertical = 10.dp, horizontal = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(title, fontSize = 12.sp, color = TextSecondary, maxLines = 1)
-            Spacer(modifier = Modifier.height(6.dp))
+            Text(title, fontSize = 11.sp, color = TextSecondary, maxLines = 1)
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = value,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = color,
                 maxLines = 1,
@@ -199,10 +199,10 @@ fun PlanInputField(
 
     Box(
         modifier = modifier
-            .height(34.dp)
+            .height(32.dp)
             .background(BgInput, RoundedCornerShape(8.dp))
             .border(1.dp, if (isFocused) BudgetGreen else BudgetBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.CenterEnd
     ) {
         BasicTextField(
@@ -217,7 +217,7 @@ fun PlanInputField(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = TextStyle(
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 color = TextPrimary,
                 textAlign = TextAlign.End
             ),
@@ -233,7 +233,7 @@ fun PlanInputField(
                     if (text.isEmpty()) {
                         Text(
                             text = "0",
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             color = TextSecondary.copy(alpha = 0.6f),
                             textAlign = TextAlign.End
                         )
@@ -265,22 +265,22 @@ fun BudgetSectionCard(
         border = BorderStroke(1.dp, BudgetBorder),
         shape = RoundedCornerShape(14.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = title,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(bottom = 10.dp)
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("СТАТЬЯ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.40f))
-                Text("ПЛАН", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
-                Text("ФАКТ", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
+                Text("СТАТЬЯ", fontSize = 10.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.40f))
+                Text("ПЛАН", fontSize = 10.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
+                Text("ФАКТ", fontSize = 10.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
             }
 
             Divider(color = BudgetBorder.copy(alpha = 0.7f), thickness = 1.dp)
@@ -291,12 +291,12 @@ fun BudgetSectionCard(
                 val isOverrun = type == "expense" && plan > 0 && fact > plan
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = cat,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         color = AccentBlue,
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier.weight(0.40f).padding(end = 6.dp).clickable { onCategoryClick(cat) },
@@ -318,7 +318,7 @@ fun BudgetSectionCard(
                     ) {
                         Text(
                             text = MoneyUtils.format(fact),
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             color = if (isOverrun) BudgetRed else TextPrimary,
                             fontWeight = if (isOverrun) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = TextAlign.End
@@ -326,7 +326,7 @@ fun BudgetSectionCard(
                         if (isOverrun) {
                             Text(
                                 text = "+${MoneyUtils.format(fact - plan)}",
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 color = TextSecondary,
                                 textAlign = TextAlign.End
                             )
@@ -337,24 +337,24 @@ fun BudgetSectionCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Итого", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(0.40f))
-                Text(MoneyUtils.format(totalPlan), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
+                Text("Итого", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, modifier = Modifier.weight(0.40f))
+                Text(MoneyUtils.format(totalPlan), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
                 Column(
                     modifier = Modifier.weight(0.30f).padding(start = 6.dp),
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
                         text = MoneyUtils.format(totalFact),
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (type == "expense") BudgetRed else TextPrimary,
                         textAlign = TextAlign.End
                     )
                     if (type == "expense" && totalOverrun > 0) {
-                        Text("+${MoneyUtils.format(totalOverrun)}", fontSize = 11.sp, color = TextSecondary, textAlign = TextAlign.End)
+                        Text("+${MoneyUtils.format(totalOverrun)}", fontSize = 10.sp, color = TextSecondary, textAlign = TextAlign.End)
                     }
                 }
             }
