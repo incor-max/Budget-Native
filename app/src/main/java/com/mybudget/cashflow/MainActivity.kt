@@ -201,6 +201,14 @@ fun MainScreen(viewModel: BudgetViewModel) {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            StarrySkyDecorativeOverlay(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .clipToBounds()
+                                    .padding(bottom = 8.dp)
+                            )
+
                             Surface(
                                 onClick = { showBackupDialog = true },
                                 modifier = Modifier.size(44.dp),
