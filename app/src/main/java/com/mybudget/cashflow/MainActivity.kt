@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +52,8 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 private val GreenAccent = Color(0xFF2EA043)
+private val GreenAccent = Color(0xFF1ED760)
+private val BorderDark = Color(0xFF30363D)
 private val BorderDark = Color(0xFF30363D)
 
 class MainActivity : ComponentActivity() {
@@ -194,7 +199,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 ) {
                     if (uiState.activeTab == "categories") {
                         Column(
-                            modifier = Modifier.padding(end = 56.dp),
+                            modifier = Modifier.width(46.dp).padding(end = 0.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -275,31 +280,44 @@ fun MainScreen(viewModel: BudgetViewModel) {
                             }
                         }
 
-                        FloatingActionButton(
-                            onClick = {
-                                if (uiState.activeTab == "budget") {
-                                    showAddTxDialog = true
-                                } else if (uiState.activeTab == "categories") {
-                                    showAddCategoryDialog = true
-                                }
-                            },
-                            containerColor = GreenAccent,
-                            contentColor = Color.Black,
-                            shape = CircleShape,
+                        Box(
                             modifier = Modifier
-                                .size(44.dp)
-                                .shadow(
-                                    elevation = 10.dp,
-                                    shape = CircleShape,
-                                    ambientColor = Color(0xFF2EA043),
-                                    spotColor = Color(0xFF3FB950)
-                                )
+                                .size(62.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = if (uiState.activeTab == "budget") "Добавить операцию" else "Добавить статью",
-                                modifier = Modifier.size(22.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(62.dp)
+                                    .drawBehind {
+                                        drawCircle(
+                                            brush = Brush.radialGradient(
+                                                colors = listOf(Color(0x991ED760), Color.Transparent),
+                                                radius = size.minDimension * 0.5f
+                                            ),
+                                            radius = size.minDimension * 0.5f
+                                        )
+                                    }
                             )
+                            FloatingActionButton(
+                                onClick = {
+                                    if (uiState.activeTab == "budget") {
+                                        showAddTxDialog = true
+                                    } else if (uiState.activeTab == "categories") {
+                                        showAddCategoryDialog = true
+                                    }
+                                },
+                                containerColor = GreenAccent,
+                                contentColor = Color.Black,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .size(46.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = if (uiState.activeTab == "budget") "Добавить операцию" else "Добавить статью",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -637,7 +655,7 @@ private fun CompactBottomNavItem(
     modifier: Modifier = Modifier,
     icon: @Composable (Color) -> Unit
 ) {
-    val itemColor = if (selected) Color(0xFF2EA043) else Color(0xFF8B949E)
+    val itemColor = if (selected) Color(0xFF1ED760) else Color(0xFF8B949E)
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -646,10 +664,11 @@ private fun CompactBottomNavItem(
         verticalArrangement = Arrangement.Center
     ) {
         icon(itemColor)
-        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
             color = itemColor,
             maxLines = 1
         )

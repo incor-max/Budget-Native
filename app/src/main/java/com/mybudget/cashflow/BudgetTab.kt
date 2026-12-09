@@ -146,6 +146,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
 }
 
 
+
 @Composable
 fun SummaryCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Card(
@@ -429,7 +430,7 @@ fun CategoryDetailsDialog(
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxHeight(0.75f)
+                        modifier = Modifier.fillMaxHeight(0.64f)
                     ) {
                         items(ops, key = { it.id }) { op ->
                             Card(

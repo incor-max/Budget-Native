@@ -43,7 +43,7 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
         viewModel.getCurrentMonthData()
     }
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxSize()
             .background(BgMain)
@@ -51,9 +51,10 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 56.dp, top = 12.dp, bottom = 176.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategorySectionCard(
@@ -69,15 +70,22 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
             )
         }
 
-        StarrySkyDecorativeOverlay(
+        Column(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 12.dp, bottom = 116.dp)
-                .width(44.dp)
-                .height(130.dp)
-        )
+                .width(46.dp)
+                .fillMaxHeight()
+                .padding(end = 12.dp, top = 12.dp, bottom = 72.dp),
+            verticalArrangement = Arrangement.Top
+        ) {
+            StarrySkyDecorativeOverlay(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
+        }
     }
 }
+
 
 private data class StarConfig(
     val xRatio: Float,
