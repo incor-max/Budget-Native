@@ -51,9 +51,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
-private val GreenAccent = Color(0xFF2EA043)
 private val GreenAccent = Color(0xFF1ED760)
-private val BorderDark = Color(0xFF30363D)
 private val BorderDark = Color(0xFF30363D)
 
 class MainActivity : ComponentActivity() {
