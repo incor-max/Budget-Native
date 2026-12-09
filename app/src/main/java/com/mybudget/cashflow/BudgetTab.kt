@@ -315,6 +315,7 @@ fun BudgetSectionCard(
                     Text(
                         text = cat,
                         fontSize = 12.sp,
+                        lineHeight = 13.sp,
                         color = AccentBlue,
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
@@ -322,7 +323,8 @@ fun BudgetSectionCard(
                             .padding(end = 6.dp)
                             .clickable { onCategoryClick(cat) },
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                     )
 
                     PlanInputField(

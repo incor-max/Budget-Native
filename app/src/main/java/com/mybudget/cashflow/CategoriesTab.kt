@@ -55,7 +55,7 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 74.dp, top = 12.dp, bottom = 176.dp),
+                .padding(start = 12.dp, end = 66.dp, top = 12.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategorySectionCard(
@@ -73,7 +73,7 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
 
         Column(
             modifier = Modifier
-                .width(46.dp)
+                .width(44.dp)
                 .fillMaxHeight()
                 .padding(end = 12.dp, top = 0.dp, bottom = 72.dp),
             verticalArrangement = Arrangement.Top

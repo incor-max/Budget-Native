@@ -197,8 +197,8 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 ) {
                     if (uiState.activeTab == "categories") {
                         Column(
-                            modifier = Modifier.width(46.dp).padding(end = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.width(44.dp).padding(end = 0.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Surface(
@@ -280,8 +280,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
                         Box(
                             modifier = Modifier
-                                .padding(end = 12.dp)
-                                .size(52.dp),
+                                .size(44.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
