@@ -101,7 +101,7 @@ private data class StarConfig(
 )
 
 @Composable
-private fun StarrySkyDecorativeOverlay(modifier: Modifier = Modifier) {
+fun StarrySkyDecorativeOverlay(modifier: Modifier = Modifier) {
     val stars = remember {
         listOf(
             StarConfig(0.2f, 0.08f, 1.2f, 1, 2500, 0.3f),
