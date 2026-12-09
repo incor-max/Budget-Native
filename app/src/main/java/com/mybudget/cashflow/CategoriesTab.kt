@@ -79,20 +79,13 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
             verticalArrangement = Arrangement.Top
         ) {
             Spacer(modifier = Modifier.height(0.dp))
-            Column(
+            StarrySkyDecorativeOverlay(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clipToBounds(),
-                verticalArrangement = Arrangement.Top
-            ) {
-                StarrySkyDecorativeOverlay(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
+                    .clipToBounds()
+                    .padding(bottom = 8.dp)
+            )
         }
     }
 }

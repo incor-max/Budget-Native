@@ -444,6 +444,8 @@ fun CategoryDetailsDialog(
             border = BorderStroke(1.dp, BudgetBorder),
             modifier = Modifier
                 .fillMaxWidth()
+                .wrapContentHeight()
+                .heightIn(max = 460.dp)
                 .padding(horizontal = 18.dp)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -479,8 +481,7 @@ fun CategoryDetailsDialog(
                     )
                 } else {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxHeight(0.64f)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(ops, key = { it.id }) { op ->
                             Card(
