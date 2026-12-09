@@ -19,6 +19,7 @@ data class BudgetUiState(
 
 class BudgetViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BudgetRepository(application)
+    private val initializedMonths = mutableSetOf<String>()
 
     private val _uiState = MutableStateFlow(BudgetUiState())
     val uiState: StateFlow<BudgetUiState> = _uiState.asStateFlow()
@@ -26,6 +27,10 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
     init {
         val db = repository.loadDatabase()
         val notifs = repository.loadNotifications()
+        initializedMonths.addAll(repository.loadInitializedMonths())
+        if (initializedMonths.addAll(db.keys)) {
+            repository.saveInitializedMonths(initializedMonths)
+        }
         val year = Calendar.getInstance().get(Calendar.YEAR)
         val month = Calendar.getInstance().get(Calendar.MONTH)
 
@@ -48,27 +53,34 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val key = getMonthKey(year, month)
         val db = _uiState.value.database
         if (!db.containsKey(key)) {
-            var prevYear = year
-            var prevMonth = month - 1
-            if (prevMonth < 0) {
-                prevMonth = 11
-                prevYear--
-            }
-            val prevKey = getMonthKey(prevYear, prevMonth)
-            
             val initialCategories = Categories()
             val initialPlans = mutableMapOf<String, Double>()
 
-            if (db.containsKey(prevKey)) {
-                val prevData = db[prevKey]!!
-                initialCategories.income.addAll(prevData.categories.income)
-                initialCategories.expense.addAll(prevData.categories.expense)
-                initialPlans.putAll(prevData.plans)
+            if (!initializedMonths.contains(key)) {
+                var prevYear = year
+                var prevMonth = month - 1
+                if (prevMonth < 0) {
+                    prevMonth = 11
+                    prevYear--
+                }
+                val prevKey = getMonthKey(prevYear, prevMonth)
+
+                if (db.containsKey(prevKey)) {
+                    val prevData = db[prevKey]!!
+                    initialCategories.income.addAll(prevData.categories.income)
+                    initialCategories.expense.addAll(prevData.categories.expense)
+                    initialPlans.putAll(prevData.plans)
+                }
             }
 
             db[key] = MonthData(initialCategories, initialPlans, mutableListOf())
+            initializedMonths.add(key)
+            repository.saveInitializedMonths(initializedMonths)
             save()
             _uiState.update { it.copy(database = db, version = it.version + 1) }
+        } else if (!initializedMonths.contains(key)) {
+            initializedMonths.add(key)
+            repository.saveInitializedMonths(initializedMonths)
         }
     }
 
@@ -206,38 +218,41 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun syncPreviousMonthCategories() {
-        var prevY = _uiState.value.currentYear
-        var prevM = _uiState.value.currentMonth - 1
+    fun copyFromPreviousMonth() {
+        val currYear = _uiState.value.currentYear
+        val currMonth = _uiState.value.currentMonth
+        var prevY = currYear
+        var prevM = currMonth - 1
         if (prevM < 0) {
             prevM = 11
             prevY--
         }
         val prevKey = getMonthKey(prevY, prevM)
+        val currKey = getMonthKey(currYear, currMonth)
         val db = _uiState.value.database
         val prevData = db[prevKey] ?: return
 
-        val currData = getCurrentMonthData()
-        for (cat in prevData.categories.expense) {
-            if (!currData.categories.expense.contains(cat)) {
-                currData.categories.expense.add(cat)
-            }
-            val pKey = "expense_$cat"
-            if (prevData.plans.containsKey(pKey) && !currData.plans.containsKey(pKey)) {
-                currData.plans[pKey] = prevData.plans[pKey]!!
-            }
-        }
-        for (cat in prevData.categories.income) {
-            if (!currData.categories.income.contains(cat)) {
-                currData.categories.income.add(cat)
-            }
-            val pKey = "income_$cat"
-            if (prevData.plans.containsKey(pKey) && !currData.plans.containsKey(pKey)) {
-                currData.plans[pKey] = prevData.plans[pKey]!!
-            }
-        }
+        val currData = db[currKey] ?: MonthData()
+        val copiedCategories = Categories(
+            income = prevData.categories.income.toMutableList(),
+            expense = prevData.categories.expense.toMutableList()
+        )
+        val copiedPlans = prevData.plans.toMutableMap()
+        val preservedOperations = currData.operations.toMutableList()
+
+        db[currKey] = MonthData(
+            categories = copiedCategories,
+            plans = copiedPlans,
+            operations = preservedOperations
+        )
+        initializedMonths.add(currKey)
+        repository.saveInitializedMonths(initializedMonths)
         save()
         _uiState.update { it.copy(database = db, version = it.version + 1) }
+    }
+
+    fun syncPreviousMonthCategories() {
+        copyFromPreviousMonth()
     }
 
     fun addNotification(item: NotificationItem) {
@@ -273,6 +288,9 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
     fun importBackupJson(jsonString: String): Boolean {
         val res = repository.importFromJsonString(jsonString)
         if (res != null) {
+            initializedMonths.clear()
+            initializedMonths.addAll(res.first.keys)
+            repository.saveInitializedMonths(initializedMonths)
             _uiState.update { it.copy(database = res.first, notifications = res.second, version = it.version + 1) }
             ensureMonthExists(_uiState.value.currentYear, _uiState.value.currentMonth)
             return true

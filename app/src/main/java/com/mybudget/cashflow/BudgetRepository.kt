@@ -8,16 +8,36 @@ import org.json.JSONObject
 class BudgetRepository(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("budget_app_prefs", Context.MODE_PRIVATE)
     private val DATA_KEY = "budget_app_data"
+    private val INITIALIZED_MONTHS_KEY = "initialized_months"
+
+    fun loadInitializedMonths(): MutableSet<String> {
+        return (prefs.getStringSet(INITIALIZED_MONTHS_KEY, emptySet()) ?: emptySet()).toMutableSet()
+    }
+
+    fun saveInitializedMonths(months: Set<String>) {
+        prefs.edit().putStringSet(INITIALIZED_MONTHS_KEY, months.toSet()).apply()
+    }
+
+    fun markMonthInitialized(monthKey: String) {
+        val current = loadInitializedMonths()
+        if (current.add(monthKey)) {
+            saveInitializedMonths(current)
+        }
+    }
+
+    fun isMonthInitialized(monthKey: String): Boolean {
+        return loadInitializedMonths().contains(monthKey)
+    }
 
     fun loadDatabase(): MutableMap<String, MonthData> {
         val result = mutableMapOf<String, MonthData>()
         try {
             val jsonString = prefs.getString(DATA_KEY, null) ?: return result
             val rootObj = JSONObject(jsonString)
-            
-            val targetObj = if (rootObj.has("budget_app_data") && rootObj.getJSONObject("budget_app_data") is JSONObject) {
+
+            val targetObj = if (rootObj.has("budget_app_data") && rootObj.optJSONObject("budget_app_data") != null) {
                 rootObj.getJSONObject("budget_app_data")
-            } else if (rootObj.has("database") && rootObj.getJSONObject("database") is JSONObject) {
+            } else if (rootObj.has("database") && rootObj.optJSONObject("database") != null) {
                 rootObj.getJSONObject("database")
             } else {
                 rootObj
@@ -26,7 +46,7 @@ class BudgetRepository(context: Context) {
             val keys = targetObj.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
-                if (key == "notifications") continue
+                if (key == "notifications" || key == "initialized_months" || key == "version") continue
                 val monthObj = targetObj.optJSONObject(key)
                 if (monthObj != null) {
                     result[key] = MonthData.fromJSONObject(monthObj)
@@ -87,7 +107,7 @@ class BudgetRepository(context: Context) {
             notifsArr.put(n.toJSONObject())
         }
         dataObj.put("notifications", notifsArr)
-        
+
         rootObj.put("version", "2.0.0")
         rootObj.put("budget_app_data", dataObj)
         return rootObj.toString(2)
@@ -96,9 +116,9 @@ class BudgetRepository(context: Context) {
     fun importFromJsonString(jsonString: String): Pair<MutableMap<String, MonthData>, MutableList<NotificationItem>>? {
         try {
             val rootObj = JSONObject(jsonString)
-            val targetObj = if (rootObj.has("budget_app_data") && rootObj.getJSONObject("budget_app_data") is JSONObject) {
+            val targetObj = if (rootObj.has("budget_app_data") && rootObj.optJSONObject("budget_app_data") != null) {
                 rootObj.getJSONObject("budget_app_data")
-            } else if (rootObj.has("database") && rootObj.getJSONObject("database") is JSONObject) {
+            } else if (rootObj.has("database") && rootObj.optJSONObject("database") != null) {
                 rootObj.getJSONObject("database")
             } else {
                 rootObj
@@ -108,7 +128,7 @@ class BudgetRepository(context: Context) {
             val keys = targetObj.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
-                if (key == "notifications") continue
+                if (key == "notifications" || key == "initialized_months" || key == "version") continue
                 val monthObj = targetObj.optJSONObject(key)
                 if (monthObj != null) {
                     db[key] = MonthData.fromJSONObject(monthObj)
@@ -127,6 +147,7 @@ class BudgetRepository(context: Context) {
             }
 
             saveDatabase(db, notifsList)
+            saveInitializedMonths(db.keys)
             return Pair(db, notifsList)
         } catch (e: Exception) {
             e.printStackTrace()

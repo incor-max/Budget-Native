@@ -83,11 +83,15 @@ fun BudgetTab(viewModel: BudgetViewModel) {
             .fillMaxSize()
             .background(BgMain)
             .padding(horizontal = 10.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(top = 10.dp, bottom = 10.dp)
     ) {
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 SummaryCard("Доходы", MoneyUtils.format(totalIncomeFact), BudgetGreen, Modifier.weight(1f))
                 SummaryCard("Расходы", MoneyUtils.format(totalExpenseFact), BudgetRed, Modifier.weight(1f))
                 SummaryCard("Остаток", MoneyUtils.format(rollingBalance), balanceColor, Modifier.weight(1f))
@@ -106,6 +110,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("income", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("income", cat) }
             )
+            Spacer(modifier = Modifier.height(14.dp))
         }
         item {
             BudgetSectionCard(
@@ -121,6 +126,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("expense", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("expense", cat) }
             )
+            Spacer(modifier = Modifier.height(14.dp))
         }
         item {
             Spacer(modifier = Modifier.height(68.dp))
@@ -151,14 +157,14 @@ fun SummaryCard(title: String, value: String, color: Color, modifier: Modifier =
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp, horizontal = 5.dp),
+                .padding(vertical = 6.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(title, fontSize = 11.sp, color = TextSecondary, maxLines = 1)
-            Spacer(modifier = Modifier.height(5.dp))
+            Text(title, fontSize = 10.sp, color = TextSecondary, maxLines = 1)
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = value,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = color,
                 maxLines = 1,
@@ -283,7 +289,7 @@ fun BudgetSectionCard(
                 Text("ФАКТ", fontSize = 10.sp, color = TextSecondary, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(0.30f))
             }
 
-            Divider(color = BudgetBorder.copy(alpha = 0.7f), thickness = 1.dp)
+            HorizontalDivider(thickness = 1.dp, color = Color(0xFF363D47))
 
             categories.forEach { cat ->
                 val plan = plans["${type}_$cat"] ?: 0.0
@@ -333,7 +339,7 @@ fun BudgetSectionCard(
                         }
                     }
                 }
-                Divider(color = BudgetBorder.copy(alpha = 0.45f), thickness = 0.5.dp)
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF363D47))
             }
 
             Row(

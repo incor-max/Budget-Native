@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +25,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +70,9 @@ fun MainScreen(viewModel: BudgetViewModel) {
     val context = LocalContext.current
 
     var showAddTxDialog by remember { mutableStateOf(false) }
+    var showAddCategoryDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
+    var showCopyConfirmDialog by remember { mutableStateOf(false) }
 
     val months = listOf(
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -123,52 +133,43 @@ fun MainScreen(viewModel: BudgetViewModel) {
             }
         },
         bottomBar = {
-            Column {
-                Divider(color = BorderDark.copy(alpha = 0.6f), thickness = 0.5.dp)
-                NavigationBar(
-                    modifier = Modifier.height(58.dp),
-                    containerColor = BgMain,
-                    tonalElevation = 0.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF161B22))
+                    .navigationBarsPadding()
+            ) {
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF30363D))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    NavigationBarItem(
+                    CompactBottomNavItem(
+                        label = "Бюджет",
                         selected = uiState.activeTab == "budget",
                         onClick = { viewModel.switchTab("budget") },
-                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Бюджет", fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = GreenAccent,
-                            selectedTextColor = GreenAccent,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = Color.Transparent
-                        )
-                    )
-                    NavigationBarItem(
+                        modifier = Modifier.weight(1f)
+                    ) { iconColor ->
+                        BudgetNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                    }
+                    CompactBottomNavItem(
+                        label = "Статьи",
                         selected = uiState.activeTab == "categories",
                         onClick = { viewModel.switchTab("categories") },
-                        icon = { Icon(Icons.Default.List, contentDescription = null) },
-                        label = { Text("Статьи", fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = GreenAccent,
-                            selectedTextColor = GreenAccent,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = Color.Transparent
-                        )
-                    )
-                    NavigationBarItem(
+                        modifier = Modifier.weight(1f)
+                    ) { iconColor ->
+                        CategoriesNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                    }
+                    CompactBottomNavItem(
+                        label = "Уведомления",
                         selected = uiState.activeTab == "notifications",
                         onClick = { viewModel.switchTab("notifications") },
-                        icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                        label = { Text("Уведомления", fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = GreenAccent,
-                            selectedTextColor = GreenAccent,
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary,
-                            indicatorColor = Color.Transparent
-                        )
-                    )
+                        modifier = Modifier.weight(1f)
+                    ) { iconColor ->
+                        NotificationsNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         },
@@ -181,67 +182,116 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 "notifications" -> NotificationsTab(viewModel)
             }
 
-            if (uiState.activeTab == "budget") {
-                Row(
+            if (uiState.activeTab == "budget" || uiState.activeTab == "categories") {
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp),
-                        shape = CircleShape,
-                        color = Color(0xEB1B2026),
-                        border = BorderStroke(1.dp, BorderDark),
-                        shadowElevation = 8.dp
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 6.dp)
+                    if (uiState.activeTab == "categories") {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .clickable { viewModel.changeMonth(-1) },
-                                contentAlignment = Alignment.Center
+                            Surface(
+                                onClick = { showBackupDialog = true },
+                                modifier = Modifier.size(44.dp),
+                                shape = CircleShape,
+                                color = Color(0xFF161B22),
+                                border = BorderStroke(1.dp, BorderDark),
+                                shadowElevation = 6.dp
                             ) {
-                                Text("<", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                                Box(contentAlignment = Alignment.Center) {
+                                    FloppyDiskIcon(color = GreenAccent, modifier = Modifier.size(20.dp))
+                                }
                             }
-                            Text(
-                                text = "${months[uiState.currentMonth]} ${uiState.currentYear}",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextPrimary,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .clickable { viewModel.changeMonth(1) },
-                                contentAlignment = Alignment.Center
+
+                            Surface(
+                                onClick = { showCopyConfirmDialog = true },
+                                modifier = Modifier.size(44.dp),
+                                shape = CircleShape,
+                                color = Color(0xFF161B22),
+                                border = BorderStroke(1.dp, BorderDark),
+                                shadowElevation = 6.dp
                             ) {
-                                Text(">", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                                Box(contentAlignment = Alignment.Center) {
+                                    CircularArrowsIcon(color = GreenAccent, modifier = Modifier.size(20.dp))
+                                }
                             }
                         }
                     }
 
-                    FloatingActionButton(
-                        onClick = { showAddTxDialog = true },
-                        containerColor = GreenAccent,
-                        contentColor = Color.Black,
-                        shape = CircleShape,
-                        modifier = Modifier.size(44.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Добавить операцию", modifier = Modifier.size(22.dp))
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = CircleShape,
+                            color = Color(0xEB1B2026),
+                            border = BorderStroke(1.dp, BorderDark),
+                            shadowElevation = 8.dp
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { viewModel.changeMonth(-1) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("<", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                                }
+                                Text(
+                                    text = "${months[uiState.currentMonth]} ${uiState.currentYear}",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { viewModel.changeMonth(1) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(">", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                                }
+                            }
+                        }
+
+                        FloatingActionButton(
+                            onClick = {
+                                if (uiState.activeTab == "budget") {
+                                    showAddTxDialog = true
+                                } else if (uiState.activeTab == "categories") {
+                                    showAddCategoryDialog = true
+                                }
+                            },
+                            containerColor = GreenAccent,
+                            contentColor = Color.Black,
+                            shape = CircleShape,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = if (uiState.activeTab == "budget") "Добавить операцию" else "Добавить статью",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -250,6 +300,26 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
     if (showAddTxDialog) {
         AddTransactionDialog(viewModel = viewModel, onDismiss = { showAddTxDialog = false })
+    }
+
+    if (showAddCategoryDialog) {
+        AddCategoryDialog(
+            onDismiss = { showAddCategoryDialog = false },
+            onAdd = { type, name ->
+                viewModel.addCategory(type, name)
+                showAddCategoryDialog = false
+            }
+        )
+    }
+
+    if (showCopyConfirmDialog) {
+        CopyFromPreviousMonthDialog(
+            onDismiss = { showCopyConfirmDialog = false },
+            onConfirm = {
+                viewModel.copyFromPreviousMonth()
+                showCopyConfirmDialog = false
+            }
+        )
     }
 
     if (showBackupDialog) {
@@ -547,6 +617,282 @@ fun BackupDialog(onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Un
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CompactBottomNavItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (Color) -> Unit
+) {
+    val itemColor = if (selected) Color(0xFF2EA043) else Color(0xFF8B949E)
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        icon(itemColor)
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = itemColor,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun BudgetNavIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokePx = 1.6.dp.toPx()
+        val left = size.width * 0.10f
+        val top = size.height * 0.18f
+        val rectWidth = size.width * 0.80f
+        val rectHeight = size.height * 0.64f
+        val radius = 2.5.dp.toPx()
+
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(left, top),
+            size = Size(rectWidth, rectHeight),
+            cornerRadius = CornerRadius(radius, radius),
+            style = Stroke(width = strokePx)
+        )
+
+        val dividerY = top + rectHeight * 0.34f
+        drawLine(
+            color = color,
+            start = Offset(left, dividerY),
+            end = Offset(left + rectWidth, dividerY),
+            strokeWidth = strokePx
+        )
+    }
+}
+
+@Composable
+private fun CategoriesNavIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokePx = 1.6.dp.toPx()
+        val dotX = size.width * 0.20f
+        val dotRadius = strokePx * 0.62f
+        val lineStartX = size.width * 0.36f
+        val lineEndX = size.width * 0.84f
+        val rows = listOf(0.27f, 0.50f, 0.73f)
+
+        rows.forEach { fraction ->
+            val y = size.height * fraction
+            drawCircle(
+                color = color,
+                radius = dotRadius,
+                center = Offset(dotX, y)
+            )
+            drawLine(
+                color = color,
+                start = Offset(lineStartX, y),
+                end = Offset(lineEndX, y),
+                strokeWidth = strokePx,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationsNavIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokePx = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+
+        drawArc(
+            color = color,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.43f, h * 0.10f),
+            size = Size(w * 0.14f, h * 0.16f),
+            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+        )
+
+        val bellPath = Path().apply {
+            moveTo(w * 0.19f, h * 0.73f)
+            lineTo(w * 0.26f, h * 0.63f)
+            lineTo(w * 0.27f, h * 0.44f)
+            cubicTo(
+                w * 0.27f, h * 0.26f,
+                w * 0.37f, h * 0.19f,
+                w * 0.50f, h * 0.19f
+            )
+            cubicTo(
+                w * 0.63f, h * 0.19f,
+                w * 0.73f, h * 0.26f,
+                w * 0.73f, h * 0.44f
+            )
+            lineTo(w * 0.74f, h * 0.63f)
+            lineTo(w * 0.81f, h * 0.73f)
+            close()
+        }
+
+        drawPath(
+            path = bellPath,
+            color = color,
+            style = Stroke(
+                width = strokePx,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+
+        drawCircle(
+            color = color,
+            radius = strokePx * 0.70f,
+            center = Offset(w * 0.50f, h * 0.85f)
+        )
+    }
+}
+
+@Composable
+private fun CopyFromPreviousMonthDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = BgCard,
+            border = BorderStroke(1.dp, BorderDark),
+            modifier = Modifier.fillMaxWidth().padding(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Перенести статьи и планы с прошлого месяца в текущий?",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
+                        border = BorderStroke(1.dp, BorderDark),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Text("Отмена", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenAccent, contentColor = Color.Black),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Text("Перенести", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloppyDiskIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokePx = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+
+        val bodyPath = Path().apply {
+            moveTo(w * 0.16f, h * 0.14f)
+            lineTo(w * 0.72f, h * 0.14f)
+            lineTo(w * 0.86f, h * 0.28f)
+            lineTo(w * 0.86f, h * 0.86f)
+            lineTo(w * 0.16f, h * 0.86f)
+            close()
+        }
+        drawPath(
+            path = bodyPath,
+            color = color,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        drawRect(
+            color = color,
+            topLeft = Offset(w * 0.30f, h * 0.14f),
+            size = Size(w * 0.34f, h * 0.24f),
+            style = Stroke(width = strokePx, join = StrokeJoin.Round)
+        )
+
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.26f, h * 0.54f),
+            size = Size(w * 0.48f, h * 0.32f),
+            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
+            style = Stroke(width = strokePx)
+        )
+    }
+}
+
+@Composable
+private fun CircularArrowsIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val strokePx = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val pad = w * 0.16f
+        val arcSize = Size(w - pad * 2f, h - pad * 2f)
+
+        drawArc(
+            color = color,
+            startAngle = -150f,
+            sweepAngle = 120f,
+            useCenter = false,
+            topLeft = Offset(pad, pad),
+            size = arcSize,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+        )
+
+        val topArrow = Path().apply {
+            moveTo(w * 0.78f, h * 0.22f)
+            lineTo(w * 0.82f, h * 0.36f)
+            lineTo(w * 0.67f, h * 0.34f)
+        }
+        drawPath(
+            path = topArrow,
+            color = color,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        drawArc(
+            color = color,
+            startAngle = 30f,
+            sweepAngle = 120f,
+            useCenter = false,
+            topLeft = Offset(pad, pad),
+            size = arcSize,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+        )
+
+        val bottomArrow = Path().apply {
+            moveTo(w * 0.22f, h * 0.78f)
+            lineTo(w * 0.18f, h * 0.64f)
+            lineTo(w * 0.33f, h * 0.66f)
+        }
+        drawPath(
+            path = bottomArrow,
+            color = color,
+            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
     }
 }
 
