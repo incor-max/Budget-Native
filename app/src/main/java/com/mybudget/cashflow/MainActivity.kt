@@ -113,7 +113,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
     Scaffold(
         topBar = {
-            if (uiState.activeTab != "budget") {
+            if (uiState.activeTab != "budget" && uiState.activeTab != "categories") {
                 TopAppBar(
                     title = {
                         Text(
@@ -125,7 +125,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                     },
                     actions = {
                         IconButton(onClick = { showBackupDialog = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = GreenAccent)
+                            Icon(Icons.Default.Settings, contentDescription = null, tint = Color(0xFF3FB950))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = BgCard)
@@ -143,7 +143,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CompactBottomNavItem(
@@ -152,7 +152,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         onClick = { viewModel.switchTab("budget") },
                         modifier = Modifier.weight(1f)
                     ) { iconColor ->
-                        BudgetNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                        BudgetNavIcon(color = iconColor, modifier = Modifier.size(23.dp))
                     }
                     CompactBottomNavItem(
                         label = "Статьи",
@@ -160,7 +160,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         onClick = { viewModel.switchTab("categories") },
                         modifier = Modifier.weight(1f)
                     ) { iconColor ->
-                        CategoriesNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                        CategoriesNavIcon(color = iconColor, modifier = Modifier.size(23.dp))
                     }
                     CompactBottomNavItem(
                         label = "Уведомления",
@@ -168,7 +168,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                         onClick = { viewModel.switchTab("notifications") },
                         modifier = Modifier.weight(1f)
                     ) { iconColor ->
-                        NotificationsNavIcon(color = iconColor, modifier = Modifier.size(20.dp))
+                        NotificationsNavIcon(color = iconColor, modifier = Modifier.size(23.dp))
                     }
                 }
             }
@@ -193,6 +193,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 ) {
                     if (uiState.activeTab == "categories") {
                         Column(
+                            modifier = Modifier.padding(end = 56.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -205,7 +206,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                 shadowElevation = 6.dp
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    FloppyDiskIcon(color = GreenAccent, modifier = Modifier.size(20.dp))
+                                    FloppyDiskIcon(color = Color(0xFF3FB950), modifier = Modifier.size(20.dp))
                                 }
                             }
 
@@ -218,7 +219,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                 shadowElevation = 6.dp
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    CircularArrowsIcon(color = GreenAccent, modifier = Modifier.size(20.dp))
+                                    CircularArrowsIcon(color = Color(0xFF3FB950), modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -284,7 +285,14 @@ fun MainScreen(viewModel: BudgetViewModel) {
                             containerColor = GreenAccent,
                             contentColor = Color.Black,
                             shape = CircleShape,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier
+                                .size(44.dp)
+                                .shadow(
+                                    elevation = 10.dp,
+                                    shape = CircleShape,
+                                    ambientColor = Color(0xFF2EA043),
+                                    spotColor = Color(0xFF3FB950)
+                                )
                         ) {
                             Icon(
                                 Icons.Default.Add,

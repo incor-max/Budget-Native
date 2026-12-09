@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val BudgetGreen = Color(0xFF2EA043)
+private val BudgetGreen = Color(0xFF3FB950)
 private val BudgetRed = Color(0xFFF85149)
 private val BudgetBorder = Color(0xFF30363D)
 
@@ -429,7 +429,7 @@ fun CategoryDetailsDialog(
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.heightIn(max = 280.dp)
+                        modifier = Modifier.fillMaxHeight(0.75f)
                     ) {
                         items(ops, key = { it.id }) { op ->
                             Card(

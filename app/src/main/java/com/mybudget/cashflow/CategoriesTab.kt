@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val CatGreenAccent = Color(0xFF2EA043)
+private val CatGreenAccent = Color(0xFF3FB950)
 private val CatBorderDark = Color(0xFF30363D)
 private val CatPlateBg = Color(0xFF0D1117)
 private val CatHeaderGray = Color(0xFF8B949E)
@@ -43,12 +43,17 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
         viewModel.getCurrentMonthData()
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(BgMain)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgMain)
+            .statusBarsPadding()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 176.dp),
+                .padding(start = 12.dp, end = 56.dp, top = 12.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategorySectionCard(
@@ -148,7 +153,7 @@ private fun StarrySkyDecorativeOverlay(modifier: Modifier = Modifier) {
         label = "StarAlpha3"
     ).value
 
-    val cGreen = Color(0xFF2EA043)
+    val cGreen = Color(0xFF3FB950)
     val cGray = Color(0xFF8B949E)
     val cLight = Color(0xFFE6EDF3)
 
