@@ -54,7 +54,7 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 176.dp),
+                .padding(start = 12.dp, end = 74.dp, top = 12.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategorySectionCard(
@@ -74,14 +74,24 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
             modifier = Modifier
                 .width(46.dp)
                 .fillMaxHeight()
-                .padding(end = 12.dp, top = 12.dp, bottom = 72.dp),
+                .padding(end = 12.dp, top = 0.dp, bottom = 72.dp),
             verticalArrangement = Arrangement.Top
         ) {
-            StarrySkyDecorativeOverlay(
+            Spacer(modifier = Modifier.height(0.dp))
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(1f)
-            )
+                    .fillMaxWidth()
+                    .clipToBounds(),
+                verticalArrangement = Arrangement.Top
+            ) {
+                StarrySkyDecorativeOverlay(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

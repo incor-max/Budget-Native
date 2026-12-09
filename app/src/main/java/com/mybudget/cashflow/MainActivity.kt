@@ -197,7 +197,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 ) {
                     if (uiState.activeTab == "categories") {
                         Column(
-                            modifier = Modifier.width(46.dp).padding(end = 0.dp),
+                            modifier = Modifier.width(46.dp).padding(end = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -280,12 +280,13 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
                         Box(
                             modifier = Modifier
-                                .size(62.dp),
+                                .padding(end = 12.dp)
+                                .size(52.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(62.dp)
+                                    .size(52.dp)
                                     .drawBehind {
                                         drawCircle(
                                             brush = Brush.radialGradient(
@@ -308,7 +309,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                 contentColor = Color.Black,
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(44.dp)
                             ) {
                                 Icon(
                                     Icons.Default.Add,
