@@ -137,26 +137,6 @@ fun MainScreen(viewModel: BudgetViewModel) {
     }
 
     Scaffold(
-        topBar = {
-            if (uiState.activeTab == "categories") {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "Управление статьями",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                    },
-                    actions = {
-                        IconButton(onClick = { showBackupDialog = true }) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = Color(0xFF3FB950))
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = BgCard)
-                )
-            }
-        },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -551,13 +531,22 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+                                textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
-                                    Box(contentAlignment = Alignment.CenterStart) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
                                         if (amountStr.isEmpty()) {
-                                            Text("0", fontSize = 13.sp, color = TextSecondary)
+                                            Text(
+                                                text = "0",
+                                                fontSize = 13.sp,
+                                                lineHeight = 13.sp,
+                                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                color = TextSecondary
+                                            )
                                         }
                                         innerTextField()
                                     }
@@ -581,13 +570,22 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 value = comment,
                                 onValueChange = { comment = it },
                                 singleLine = true,
-                                textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+                                textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
-                                    Box(contentAlignment = Alignment.CenterStart) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
                                         if (comment.isEmpty()) {
-                                            Text("Например: магазин", fontSize = 13.sp, color = TextSecondary)
+                                            Text(
+                                                text = "Например: магазин",
+                                                fontSize = 13.sp,
+                                                lineHeight = 13.sp,
+                                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                color = TextSecondary
+                                            )
                                         }
                                         innerTextField()
                                     }

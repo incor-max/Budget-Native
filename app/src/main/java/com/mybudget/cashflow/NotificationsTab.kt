@@ -168,9 +168,7 @@ private fun NotificationItemCard(
 
     val actualAmount = if (notif.mode == "category" && !notif.category.isNullOrBlank()) {
         val cat = notif.category
-        monthData.operations
-            .filter { it.type == "expense" && it.category == cat }
-            .sumOf { it.amount }
+        monthData.plans["expense_$cat"] ?: 0.0
     } else {
         notif.amount ?: 0.0
     }
@@ -280,17 +278,15 @@ fun NotificationEditorDialog(
     val monthData = remember { viewModel.getCurrentMonthData() }
     val expenseCategories = monthData.categories.expense
 
-    fun categoryActualAmount(category: String): Double {
-        return monthData.operations
-            .filter { it.type == "expense" && it.category == category }
-            .sumOf { it.amount }
+    fun categoryPlanAmount(category: String): Double {
+        return monthData.plans["expense_$category"] ?: 0.0
     }
 
     fun initialAmountString(item: NotificationItem?, currentMode: String, cat: String): String {
         if (currentMode == "category") {
-            val actual = categoryActualAmount(cat)
-            return if (actual > 0.0) {
-                if (actual % 1.0 == 0.0) actual.toLong().toString() else actual.toString()
+            val plan = categoryPlanAmount(cat)
+            return if (plan > 0.0) {
+                if (plan % 1.0 == 0.0) plan.toLong().toString() else plan.toString()
             } else "0"
         }
         if (item == null) return ""
@@ -313,9 +309,9 @@ fun NotificationEditorDialog(
 
     LaunchedEffect(mode, selectedCategory) {
         if (mode == "category") {
-            val actual = categoryActualAmount(selectedCategory)
-            amountStr = if (actual > 0.0) {
-                if (actual % 1.0 == 0.0) actual.toLong().toString() else actual.toString()
+            val plan = categoryPlanAmount(selectedCategory)
+            amountStr = if (plan > 0.0) {
+                if (plan % 1.0 == 0.0) plan.toLong().toString() else plan.toString()
             } else "0"
         }
     }
@@ -400,7 +396,7 @@ fun NotificationEditorDialog(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Сумма факта (₽)", fontSize = 11.sp, color = TextSecondary)
+                        Text("Плановая сумма (₽)", fontSize = 11.sp, color = TextSecondary)
                         Box(
                             modifier = Modifier.fillMaxWidth().height(38.dp).background(Color(0xFF111418), RoundedCornerShape(8.dp)).border(1.dp, NotifBorderDark, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
                             contentAlignment = Alignment.CenterStart
@@ -424,12 +420,25 @@ fun NotificationEditorDialog(
                                     value = customName,
                                     onValueChange = { customName = it },
                                     singleLine = true,
-                                    textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+                                    textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                                     cursorBrush = SolidColor(NotifGreenNeon),
                                     modifier = Modifier.fillMaxWidth(),
                                     decorationBox = { innerTextField ->
-                                        if (customName.isEmpty()) Text("Например: Аренда", fontSize = 13.sp, color = TextSecondary)
-                                        innerTextField()
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            if (customName.isEmpty()) {
+                                                Text(
+                                                    text = "Например: Аренда",
+                                                    fontSize = 13.sp,
+                                                    lineHeight = 13.sp,
+                                                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                    color = TextSecondary
+                                                )
+                                            }
+                                            innerTextField()
+                                        }
                                     }
                                 )
                             }
@@ -473,9 +482,26 @@ fun NotificationEditorDialog(
                                 },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary, textAlign = TextAlign.Center),
+                                textStyle = TextStyle(fontSize = 14.sp, lineHeight = 14.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), fontWeight = FontWeight.SemiBold, color = TextPrimary, textAlign = TextAlign.Center),
                                 cursorBrush = SolidColor(NotifGreenNeon),
-                                modifier = Modifier.width(36.dp)
+                                modifier = Modifier.width(36.dp),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (dayStr.isEmpty()) {
+                                            Text(
+                                                text = "",
+                                                fontSize = 14.sp,
+                                                lineHeight = 14.sp,
+                                                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                color = TextSecondary
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                }
                             )
                             StepperButton(label = "+") {
                                 val cur = dayStr.toIntOrNull() ?: 1
@@ -566,7 +592,7 @@ fun NotificationEditorDialog(
                             val item = if (mode == "category") {
                                 val cat = selectedCategory.trim()
                                 if (cat.isEmpty()) return@Button
-                                val finalAmount = categoryActualAmount(cat).takeIf { it > 0.0 }
+                                val finalAmount = categoryPlanAmount(cat).takeIf { it > 0.0 }
                                 NotificationItem(
                                     id = initialItem?.id ?: "notif_${System.currentTimeMillis()}",
                                     mode = "category",
@@ -624,12 +650,20 @@ private fun NotifNumericInputBox(
             onValueChange = onValueChange,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+            textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
             cursorBrush = SolidColor(NotifGreenNeon),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { innerTextField ->
-                Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxWidth()) {
-                    if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = TextSecondary)
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            fontSize = 13.sp,
+                            lineHeight = 13.sp,
+                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                            color = TextSecondary
+                        )
+                    }
                     innerTextField()
                 }
             }

@@ -135,37 +135,33 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(activeTab = tab) }
     }
     private fun updateNotificationsForCurrentMonth() {
-    val state = _uiState.value
-    val key = getMonthKey(state.currentYear, state.currentMonth)
-    val monthData = state.database[key]
-    val notifications = state.notifications
+        val state = _uiState.value
+        val key = getMonthKey(state.currentYear, state.currentMonth)
+        val monthData = state.database[key]
+        val notifications = state.notifications
 
-    var changed = false
-    val updatedNotifications = notifications.map { item ->
-        if (item.mode == "article" && !item.category.isNullOrBlank() && monthData != null) {
-            // Find sum of actual operations for this category in current month
-            // Note: transaction type for article notifications? Let's check how category / type is stored or if transactions have matching category
-            val actualSum = monthData.operations
-                .filter { it.category == item.category }
-                .sumOf { it.amount }
-            if (item.amount != actualSum) {
-                changed = true
-                item.copy(amount = actualSum)
+        var changed = false
+        val updatedNotifications = notifications.map { item ->
+            if (item.mode == "category" && !item.category.isNullOrBlank() && monthData != null) {
+                val planSum = monthData.plans["expense_${item.category}"] ?: 0.0
+                if (item.amount != planSum) {
+                    changed = true
+                    item.copy(amount = planSum)
+                } else {
+                    item
+                }
             } else {
                 item
             }
-        } else {
-            item
         }
-    }
 
-    if (changed) {
-        _uiState.update { it.copy(notifications = updatedNotifications.toMutableList(), version = it.version + 1) }
-        save()
-    }
+        if (changed) {
+            _uiState.update { it.copy(notifications = updatedNotifications.toMutableList(), version = it.version + 1) }
+            save()
+        }
 
-    NotificationScheduler.rescheduleAll(getApplication(), updatedNotifications)
-}
+        NotificationScheduler.rescheduleAll(getApplication(), updatedNotifications)
+    }
 
     fun changeMonth(delta: Int) {
         var m = _uiState.value.currentMonth + delta
@@ -189,6 +185,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         monthData.plans["${type}_${category}"] = value
         save()
         _uiState.update { it.copy(database = db, version = it.version + 1) }
+        updateNotificationsForCurrentMonth()
     }
 
     fun addTransaction(type: String, category: String, amount: Double, comment: String) {

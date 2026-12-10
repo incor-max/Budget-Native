@@ -234,6 +234,8 @@ fun PlanInputField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = TextStyle(
                 fontSize = 12.sp,
+                lineHeight = 12.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
                 color = TextPrimary,
                 textAlign = TextAlign.End
             ),
@@ -243,23 +245,20 @@ fun PlanInputField(
                 .onFocusChanged { isFocused = it.isFocused },
             decorationBox = { innerTextField ->
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        if (text.isEmpty()) {
-                            Text(
-                                text = "0",
-                                fontSize = 12.sp,
-                                color = TextSecondary.copy(alpha = 0.6f),
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        innerTextField()
+                    if (text.isEmpty()) {
+                        Text(
+                            text = "0",
+                            fontSize = 12.sp,
+                            lineHeight = 12.sp,
+                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                            color = TextSecondary.copy(alpha = 0.6f),
+                            textAlign = TextAlign.End
+                        )
                     }
+                    innerTextField()
                 }
             }
         )
