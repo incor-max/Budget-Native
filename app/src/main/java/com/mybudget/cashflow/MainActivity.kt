@@ -1,11 +1,15 @@
 package com.mybudget.cashflow
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -78,6 +82,22 @@ fun MainScreen(viewModel: BudgetViewModel) {
     var showAddCategoryDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showCopyConfirmDialog by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(uiState.activeTab) {
+        if (uiState.activeTab == "notifications" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     val months = listOf(
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -190,15 +210,17 @@ fun MainScreen(viewModel: BudgetViewModel) {
             if (uiState.activeTab == "budget" || uiState.activeTab == "categories") {
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (uiState.activeTab == "categories") {
                         Column(
-                            modifier = Modifier.width(44.dp).padding(end = 0.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .statusBarsPadding()
+                                .width(44.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -207,7 +229,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                     .weight(1f)
                                     .fillMaxWidth()
                                     .clipToBounds()
-                                    .padding(top = 8.dp, bottom = 16.dp)
+                                    .padding(top = 8.dp, bottom = 6.dp)
                             )
 
                             Surface(
@@ -236,6 +258,8 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                 }
                             }
                         }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
 
                     Row(

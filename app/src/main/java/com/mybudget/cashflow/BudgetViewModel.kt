@@ -43,6 +43,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         ensureMonthExists(year, month)
+        NotificationScheduler.rescheduleAll(application, notifs)
     }
 
     fun getMonthKey(year: Int, month: Int): String {
@@ -259,7 +260,23 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val list = _uiState.value.notifications
         list.add(item)
         save()
+        NotificationScheduler.scheduleNotification(getApplication(), item)
         _uiState.update { it.copy(notifications = list, version = it.version + 1) }
+    }
+
+    fun updateNotification(item: NotificationItem) {
+        val list = _uiState.value.notifications
+        val idx = list.indexOfFirst { it.id == item.id }
+        if (idx != -1) {
+            val old = list[idx]
+            NotificationScheduler.cancelNotification(getApplication(), old)
+            list[idx] = item
+            save()
+            NotificationScheduler.scheduleNotification(getApplication(), item)
+            _uiState.update { it.copy(notifications = list, version = it.version + 1) }
+        } else {
+            addNotification(item)
+        }
     }
 
     fun toggleNotification(id: String, enabled: Boolean) {
@@ -267,14 +284,24 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val idx = list.indexOfFirst { it.id == id }
         if (idx != -1) {
             val old = list[idx]
-            list[idx] = old.copy(enabled = enabled)
+            val updated = old.copy(enabled = enabled)
+            list[idx] = updated
             save()
+            if (enabled) {
+                NotificationScheduler.scheduleNotification(getApplication(), updated)
+            } else {
+                NotificationScheduler.cancelNotification(getApplication(), updated)
+            }
             _uiState.update { it.copy(notifications = list, version = it.version + 1) }
         }
     }
 
     fun deleteNotification(id: String) {
         val list = _uiState.value.notifications
+        val target = list.firstOrNull { it.id == id }
+        if (target != null) {
+            NotificationScheduler.cancelNotification(getApplication(), target)
+        }
         list.removeIf { it.id == id }
         save()
         _uiState.update { it.copy(notifications = list, version = it.version + 1) }
@@ -288,11 +315,14 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
     fun importBackupJson(jsonString: String): Boolean {
         val res = repository.importFromJsonString(jsonString)
         if (res != null) {
+            val oldNotifications = _uiState.value.notifications.toList()
+            oldNotifications.forEach { NotificationScheduler.cancelNotification(getApplication(), it) }
             initializedMonths.clear()
             initializedMonths.addAll(res.first.keys)
             repository.saveInitializedMonths(initializedMonths)
             _uiState.update { it.copy(database = res.first, notifications = res.second, version = it.version + 1) }
             ensureMonthExists(_uiState.value.currentYear, _uiState.value.currentMonth)
+            NotificationScheduler.rescheduleAll(getApplication(), res.second)
             return true
         }
         return false
