@@ -44,7 +44,7 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
         viewModel.getCurrentMonthData()
     }
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BgMain)
@@ -52,10 +52,9 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
     ) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 176.dp),
+                .padding(start = 12.dp, end = 66.dp, top = 12.dp, bottom = 176.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CategorySectionCard(
@@ -68,23 +67,6 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
                 title = "Статьи доходов",
                 items = monthData.categories.income,
                 onDelete = { index -> viewModel.deleteCategory("income", index) }
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .width(44.dp)
-                .fillMaxHeight()
-                .padding(end = 12.dp, top = 0.dp, bottom = 72.dp),
-            verticalArrangement = Arrangement.Top
-        ) {
-            Spacer(modifier = Modifier.height(0.dp))
-            StarrySkyDecorativeOverlay(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .padding(bottom = 8.dp)
             )
         }
     }

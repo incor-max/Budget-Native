@@ -207,7 +207,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                                     .weight(1f)
                                     .fillMaxWidth()
                                     .clipToBounds()
-                                    .padding(bottom = 8.dp)
+                                    .padding(top = 8.dp, bottom = 16.dp)
                             )
 
                             Surface(
