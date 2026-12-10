@@ -314,6 +314,8 @@ fun NotificationEditorDialog(
             amountStr = if (plan > 0.0) {
                 if (plan % 1.0 == 0.0) plan.toLong().toString() else plan.toString()
             } else "0"
+        } else if (mode == "custom" && initialItem == null) {
+            amountStr = ""
         }
     }
 
@@ -363,7 +365,12 @@ fun NotificationEditorDialog(
                         modifier = Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (customSelected) NotifGreenNeon.copy(alpha = 0.16f) else Color.Transparent)
                             .then(if (customSelected) Modifier.border(1.5.dp, NotifGreenNeon, RoundedCornerShape(8.dp)) else Modifier)
-                            .clickable { mode = "custom" },
+                            .clickable {
+                                mode = "custom"
+                                if (initialItem == null) {
+                                    amountStr = ""
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text("Свой платеж", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (customSelected) NotifGreenNeon else TextSecondary)

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -382,14 +383,25 @@ fun AddCategoryDialog(
                             value = name,
                             onValueChange = { name = it },
                             singleLine = true,
-                            textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+                            textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                             cursorBrush = SolidColor(CatGreenAccent),
                             modifier = Modifier.fillMaxWidth(),
                             decorationBox = { innerTextField ->
-                                if (name.isEmpty()) {
-                                    Text("Например: Продукты", fontSize = 13.sp, color = TextSecondary)
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (name.isEmpty()) {
+                                        Text(
+                                            text = "Например: Продукты",
+                                            fontSize = 13.sp,
+                                            lineHeight = 13.sp,
+                                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                            color = TextSecondary
+                                        )
+                                    }
+                                    innerTextField()
                                 }
-                                innerTextField()
                             }
                         )
                     }
