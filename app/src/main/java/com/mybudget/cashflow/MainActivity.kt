@@ -138,11 +138,11 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
     Scaffold(
         topBar = {
-            if (uiState.activeTab != "budget" && uiState.activeTab != "categories") {
+            if (uiState.activeTab == "categories") {
                 TopAppBar(
                     title = {
                         Text(
-                            text = if (uiState.activeTab == "categories") "Управление статьями" else "Уведомления",
+                            text = "Управление статьями",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -555,10 +555,12 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
-                                    if (amountStr.isEmpty()) {
-                                        Text("0", fontSize = 13.sp, color = TextSecondary)
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (amountStr.isEmpty()) {
+                                            Text("0", fontSize = 13.sp, color = TextSecondary)
+                                        }
+                                        innerTextField()
                                     }
-                                    innerTextField()
                                 }
                             )
                         }
@@ -583,10 +585,12 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { innerTextField ->
-                                    if (comment.isEmpty()) {
-                                        Text("Например: магазин", fontSize = 13.sp, color = TextSecondary)
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (comment.isEmpty()) {
+                                            Text("Например: магазин", fontSize = 13.sp, color = TextSecondary)
+                                        }
+                                        innerTextField()
                                     }
-                                    innerTextField()
                                 }
                             )
                         }

@@ -246,15 +246,20 @@ fun PlanInputField(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    if (text.isEmpty()) {
-                        Text(
-                            text = "0",
-                            fontSize = 12.sp,
-                            color = TextSecondary.copy(alpha = 0.6f),
-                            textAlign = TextAlign.End
-                        )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        if (text.isEmpty()) {
+                            Text(
+                                text = "0",
+                                fontSize = 12.sp,
+                                color = TextSecondary.copy(alpha = 0.6f),
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
                 }
             }
         )

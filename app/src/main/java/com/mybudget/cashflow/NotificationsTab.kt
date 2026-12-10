@@ -16,7 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -55,15 +55,17 @@ private val AdvanceDayOptions = listOf(
 fun NotificationsTab(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val notifications = remember(uiState.version, uiState.notifications.size) { uiState.notifications.toList() }
+    val monthData = remember(uiState.version, uiState.currentYear, uiState.currentMonth) { viewModel.getCurrentMonthData() }
     var showDialog by remember { mutableStateOf(false) }
     var editingNotification by remember { mutableStateOf<NotificationItem?>(null) }
 
     Box(modifier = Modifier.fillMaxSize().background(BgMain)) {
-        if (notifications.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = NotifCardBg),
@@ -71,28 +73,42 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Нет настроенных напоминаний", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                        Text("Нажмите +, чтобы создать напоминание о платеже", fontSize = 12.sp, color = TextSecondary, textAlign = TextAlign.Center)
+                        Text(
+                            text = "Уведомления",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF8B949E)
+                        )
+
+                        if (notifications.isEmpty()) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("Нет настроенных напоминаний", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                                Text("Нажмите +, чтобы создать напоминание о платеже", fontSize = 12.sp, color = TextSecondary, textAlign = TextAlign.Center)
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                notifications.forEach { notif ->
+                                    NotificationItemCard(
+                                        notif = notif,
+                                        monthData = monthData,
+                                        onClick = { editingNotification = notif; showDialog = true },
+                                        onToggle = { enabled -> viewModel.toggleNotification(notif.id, enabled) },
+                                        onDelete = { viewModel.deleteNotification(notif.id) }
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 80.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(notifications, key = { it.id }) { notif ->
-                    NotificationItemCard(
-                        notif = notif,
-                        onClick = { editingNotification = notif; showDialog = true },
-                        onToggle = { enabled -> viewModel.toggleNotification(notif.id, enabled) },
-                        onDelete = { viewModel.deleteNotification(notif.id) }
-                    )
                 }
             }
         }
@@ -138,59 +154,112 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
 @Composable
 private fun NotificationItemCard(
     notif: NotificationItem,
+    monthData: MonthData,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
-    val titleText = notif.name?.takeIf { it.isNotBlank() } ?: notif.category?.takeIf { it.isNotBlank() } ?: "Уведомление"
-    val amountText = if (notif.amount != null && notif.amount > 0.0) MoneyUtils.format(notif.amount) else "Сумма не задана"
+    val titleText = if (notif.mode == "category") {
+        notif.category?.takeIf { it.isNotBlank() } ?: "Статья"
+    } else {
+        notif.name?.takeIf { it.isNotBlank() } ?: "Уведомление"
+    }
+
+    val actualAmount = if (notif.mode == "category" && !notif.category.isNullOrBlank()) {
+        val cat = notif.category
+        monthData.operations
+            .filter { it.type == "expense" && it.category == cat }
+            .sumOf { it.amount }
+    } else {
+        notif.amount ?: 0.0
+    }
+
+    val amountText = if (actualAmount > 0.0) MoneyUtils.format(actualAmount) else "0 ₽"
+
     val advLabels = (if (notif.advanceDays.isEmpty()) listOf(0) else notif.advanceDays).distinct().sorted().map { d ->
         AdvanceDayOptions.firstOrNull { it.first == d }?.second ?: "За $d дн."
     }
+    val advString = advLabels.joinToString(" • ")
 
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = NotifCardBg),
+        colors = CardDefaults.cardColors(containerColor = NotifPlateBg),
         border = BorderStroke(1.dp, NotifBorderDark),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(titleText, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Box(modifier = Modifier.background(NotifPlateBg, RoundedCornerShape(4.dp)).border(1.dp, NotifBorderDark, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-                            Text(if (notif.mode == "category") "Статья" else "Свой", fontSize = 10.sp, color = TextSecondary)
-                        }
-                    }
-                    Text(amountText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (notif.amount != null && notif.amount > 0.0) NotifGreenNeon else TextSecondary)
-                }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = titleText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                )
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Switch(
-                        checked = notif.enabled,
-                        onCheckedChange = onToggle,
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = NotifGreenNeon, uncheckedThumbColor = TextSecondary, uncheckedTrackColor = NotifPlateBg, uncheckedBorderColor = NotifBorderDark)
+                Switch(
+                    checked = notif.enabled,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.Black,
+                        checkedTrackColor = NotifGreenNeon,
+                        uncheckedThumbColor = Color(0xFF8B949E),
+                        uncheckedTrackColor = NotifCardBg,
+                        uncheckedBorderColor = NotifBorderDark
                     )
-                    Box(modifier = Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onDelete), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Close, contentDescription = "Удалить уведомление", tint = NotifRedCross, modifier = Modifier.size(16.dp))
-                    }
-                }
+                )
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth().background(NotifPlateBg, RoundedCornerShape(8.dp)).border(1.dp, NotifBorderDark, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+            Text(
+                text = amountText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF2EA043)
+            )
+
+            Text(
+                text = "${notif.day}-е число • ${notif.time} • $advString",
+                fontSize = 12.sp,
+                color = Color(0xFF8B949E),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("День месяца: ${notif.day}", fontSize = 12.sp, color = TextPrimary)
-                    Text("Время: ${notif.time}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    advLabels.forEach { label ->
-                        Box(modifier = Modifier.background(NotifGreenNeon.copy(alpha = 0.12f), RoundedCornerShape(5.dp)).border(1.dp, NotifGreenNeon.copy(alpha = 0.45f), RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = NotifGreenNeon)
-                        }
+                Button(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NotifPlateBg,
+                        contentColor = Color(0xFF8B949E)
+                    ),
+                    border = BorderStroke(1.dp, NotifBorderDark),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Удалить",
+                            tint = Color(0xFF8B949E),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text("Удалить", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -210,18 +279,20 @@ fun NotificationEditorDialog(
     val monthData = remember { viewModel.getCurrentMonthData() }
     val expenseCategories = monthData.categories.expense
 
-    fun planAmountString(category: String): String {
-        val plan = monthData.plans["expense_$category"] ?: 0.0
-        return if (plan > 0.0) {
-            if (plan % 1.0 == 0.0) plan.toLong().toString() else plan.toString()
-        } else ""
+    fun categoryActualAmount(category: String): Double {
+        return monthData.operations
+            .filter { it.type == "expense" && it.category == category }
+            .sumOf { it.amount }
     }
 
-    fun initialAmountString(item: NotificationItem?): String {
-        if (item == null) {
-            val firstCat = expenseCategories.firstOrNull() ?: ""
-            return if (firstCat.isNotEmpty()) planAmountString(firstCat) else ""
+    fun initialAmountString(item: NotificationItem?, currentMode: String, cat: String): String {
+        if (currentMode == "category") {
+            val actual = categoryActualAmount(cat)
+            return if (actual > 0.0) {
+                if (actual % 1.0 == 0.0) actual.toLong().toString() else actual.toString()
+            } else "0"
         }
+        if (item == null) return ""
         val amt = item.amount ?: return ""
         return if (amt > 0.0) {
             if (amt % 1.0 == 0.0) amt.toLong().toString() else amt.toString()
@@ -231,13 +302,22 @@ fun NotificationEditorDialog(
     var mode by remember { mutableStateOf(initialItem?.mode ?: if (expenseCategories.isNotEmpty()) "category" else "custom") }
     var selectedCategory by remember { mutableStateOf(initialItem?.category?.takeIf { it.isNotBlank() } ?: expenseCategories.firstOrNull() ?: "") }
     var customName by remember { mutableStateOf(if (initialItem?.mode == "custom") (initialItem.name ?: "") else "") }
-    var amountStr by remember { mutableStateOf(initialAmountString(initialItem)) }
+    var amountStr by remember { mutableStateOf(initialAmountString(initialItem, mode, selectedCategory)) }
     var dayStr by remember { mutableStateOf((initialItem?.day ?: 1).coerceIn(1, 31).toString()) }
 
     val timeParts = (initialItem?.time ?: "10:00").split(":")
     var hour by remember { mutableStateOf(timeParts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 10) }
     var minute by remember { mutableStateOf(timeParts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0) }
     var selectedAdvanceDays by remember { mutableStateOf(initialItem?.advanceDays?.takeIf { it.isNotEmpty() }?.toSet() ?: setOf(0)) }
+
+    LaunchedEffect(mode, selectedCategory) {
+        if (mode == "category") {
+            val actual = categoryActualAmount(selectedCategory)
+            amountStr = if (actual > 0.0) {
+                if (actual % 1.0 == 0.0) actual.toLong().toString() else actual.toString()
+            } else "0"
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -274,7 +354,6 @@ fun NotificationEditorDialog(
                             .clickable {
                                 mode = "category"
                                 if (selectedCategory.isBlank()) selectedCategory = expenseCategories.firstOrNull() ?: ""
-                                if (selectedCategory.isNotBlank()) amountStr = planAmountString(selectedCategory)
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -298,7 +377,7 @@ fun NotificationEditorDialog(
                         if (expenseCategories.isEmpty()) {
                             Text("Нет доступных статей расхода в текущем месяце.", fontSize = 11.sp, color = AccentRed)
                         } else {
-                            Box(modifier = Modifier.fillMaxWidth().heightIn(max = 126.dp).verticalScroll(rememberScrollState())) {
+                            Box(modifier = Modifier.fillMaxWidth().heightIn(max = 110.dp).verticalScroll(rememberScrollState())) {
                                 FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     expenseCategories.forEach { cat ->
                                         val isSelected = selectedCategory == cat
@@ -308,7 +387,6 @@ fun NotificationEditorDialog(
                                                 .border(1.dp, if (isSelected) NotifGreenNeon else NotifBorderDark, RoundedCornerShape(6.dp))
                                                 .clickable {
                                                     selectedCategory = cat
-                                                    amountStr = planAmountString(cat)
                                                 }
                                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                                         ) {
@@ -321,15 +399,17 @@ fun NotificationEditorDialog(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Плановая сумма (₽)", fontSize = 11.sp, color = TextSecondary)
-                        NotifNumericInputBox(
-                            value = amountStr,
-                            placeholder = "0",
-                            onValueChange = { newVal ->
-                                val filtered = newVal.filter { it.isDigit() || it == '.' || it == ',' }
-                                if (filtered.count { it == '.' || it == ',' } <= 1) amountStr = filtered
-                            }
-                        )
+                        Text("Сумма факта (₽)", fontSize = 11.sp, color = TextSecondary)
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(38.dp).background(Color(0xFF111418), RoundedCornerShape(8.dp)).border(1.dp, NotifBorderDark, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                text = if (amountStr.isNotBlank()) "$amountStr ₽" else "0 ₽",
+                                fontSize = 13.sp,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 } else {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -485,7 +565,7 @@ fun NotificationEditorDialog(
                             val item = if (mode == "category") {
                                 val cat = selectedCategory.trim()
                                 if (cat.isEmpty()) return@Button
-                                val finalAmount = parsedAmount ?: monthData.plans["expense_$cat"]?.takeIf { it > 0.0 }
+                                val finalAmount = categoryActualAmount(cat).takeIf { it > 0.0 }
                                 NotificationItem(
                                     id = initialItem?.id ?: "notif_${System.currentTimeMillis()}",
                                     mode = "category",
@@ -547,8 +627,10 @@ private fun NotifNumericInputBox(
             cursorBrush = SolidColor(NotifGreenNeon),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { innerTextField ->
-                if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = TextSecondary)
-                innerTextField()
+                Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxWidth()) {
+                    if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = TextSecondary)
+                    innerTextField()
+                }
             }
         )
     }

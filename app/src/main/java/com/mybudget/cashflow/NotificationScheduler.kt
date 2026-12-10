@@ -42,7 +42,26 @@ class NotificationReceiver : BroadcastReceiver() {
             val notifications = BudgetRepository(app).loadNotifications()
             val item = notifications.firstOrNull { it.id == notifId }
             if (item != null && item.enabled) {
-                NotificationScheduler.scheduleNotification(context, item)
+                // Before rescheduling upon receiver trigger, recalculate the fresh actual sum if it's an article notification
+                val freshItem = if (item.mode == "article" && !item.category.isNullOrBlank()) {
+                    val db = BudgetRepository(app).loadDatabase()
+                    val calendar = Calendar.getInstance()
+                    val year = calendar.get(Calendar.YEAR)
+                    val month = calendar.get(Calendar.MONTH)
+                    val key = "%d-%02d".format(year, month + 1)
+                    val monthData = db[key]
+                    if (monthData != null) {
+                        val actualSum = monthData.operations
+                            .filter { it.category == item.category }
+                            .sumOf { it.amount }
+                        item.copy(amount = actualSum)
+                    } else {
+                        item
+                    }
+                } else {
+                    item
+                }
+                NotificationScheduler.scheduleNotification(context, freshItem)
             }
         }
     }
