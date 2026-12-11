@@ -273,10 +273,16 @@ fun MainScreen(viewModel: BudgetViewModel) {
         containerColor = BgMain
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            when (uiState.activeTab) {
-                "budget" -> BudgetTab(viewModel)
-                "categories" -> CategoriesTab(viewModel)
-                "notifications" -> NotificationsTab(viewModel)
+            androidx.compose.animation.Crossfade(
+                targetState = uiState.activeTab,
+                animationSpec = androidx.compose.animation.core.tween(100),
+                label = "TabCrossfade"
+            ) { tab ->
+                when (tab) {
+                    "budget" -> BudgetTab(viewModel)
+                    "categories" -> CategoriesTab(viewModel)
+                    "notifications" -> NotificationsTab(viewModel)
+                }
             }
 
             if (uiState.activeTab == "budget" || uiState.activeTab == "categories") {
@@ -857,7 +863,7 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Button(
                     onClick = onDismiss,
