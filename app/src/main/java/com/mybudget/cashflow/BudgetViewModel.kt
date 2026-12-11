@@ -319,10 +319,6 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         return true
     }
 
-    fun syncPreviousMonthCategories() {
-        copyFromPreviousMonth()
-    }
-
     fun addNotification(item: NotificationItem) {
         val list = _uiState.value.notifications
         list.add(item)
