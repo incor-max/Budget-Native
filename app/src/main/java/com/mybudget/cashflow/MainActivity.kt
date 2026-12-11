@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -75,6 +74,72 @@ class MainActivity : ComponentActivity() {
 }
 
 
+@Composable
+fun InAppNotificationBanner(
+    message: String,
+    isSuccess: Boolean,
+    onDismiss: () -> Unit
+) {
+    LaunchedEffect(message) {
+        kotlinx.coroutines.delay(2500)
+        onDismiss()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = true,
+            enter = androidx.compose.animation.slideInVertically(
+                initialOffsetY = { -it }
+            ) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically(
+                targetOffsetY = { -it }
+            ) + androidx.compose.animation.fadeOut()
+        ) {
+            val borderColor = if (isSuccess) Color(0xFF22C55E) else Color(0xFFEF4444)
+            val iconTint = if (isSuccess) Color(0xFF22C55E) else Color(0xFFEF4444)
+            val icon = if (isSuccess) Icons.Default.CheckCircle else Icons.Default.Warning
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, borderColor, RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp),
+                color = BgCard,
+                shadowElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = message,
+                        style = TextStyle(
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(viewModel: BudgetViewModel) {
@@ -85,6 +150,11 @@ fun MainScreen(viewModel: BudgetViewModel) {
     var showAddCategoryDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showCopyConfirmDialog by remember { mutableStateOf(false) }
+    var pendingImportJson by remember { mutableStateOf<String?>(null) }
+    var showImportConfirmDialog by remember { mutableStateOf(false) }
+
+    var notificationMessage by remember { mutableStateOf<String?>(null) }
+    var notificationIsSuccess by remember { mutableStateOf(true) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -130,19 +200,24 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 context.contentResolver.openInputStream(uri)?.use { isStream ->
                     BufferedReader(InputStreamReader(isStream, Charsets.UTF_8)).use { reader ->
                         val json = reader.readText()
-                        val success = viewModel.importBackupJson(json)
-                        if (success) {
-                            Toast.makeText(context, "Данные успешно восстановлены", Toast.LENGTH_SHORT).show()
+                        // Validate JSON and structure before showing confirmation dialog
+                        val isValid = viewModel.validateImportJson(json)
+                        if (isValid) {
+                            pendingImportJson = json
+                            showImportConfirmDialog = true
                         } else {
-                            Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
+                            notificationMessage = "Не удалось восстановить данные: неверный формат файла"
+                            notificationIsSuccess = false
                         }
                     }
                 } ?: run {
-                    Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
+                    notificationMessage = "Не удалось восстановить данные: неверный формат файла"
+                    notificationIsSuccess = false
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
+                notificationMessage = "Не удалось восстановить данные: неверный формат файла"
+                notificationIsSuccess = false
             }
         }
     }
@@ -367,11 +442,36 @@ fun MainScreen(viewModel: BudgetViewModel) {
             onConfirm = {
                 val success = viewModel.copyFromPreviousMonth()
                 if (success) {
-                    Toast.makeText(context, "Статьи перенесены с прошлого месяца", Toast.LENGTH_SHORT).show()
+                    notificationMessage = "Статьи перенесены с прошлого месяца"
+                    notificationIsSuccess = true
                 } else {
-                    Toast.makeText(context, "В прошлом месяце нет статей для переноса", Toast.LENGTH_SHORT).show()
+                    notificationMessage = "В прошлом месяце нет статей для переноса"
+                    notificationIsSuccess = false
                 }
                 showCopyConfirmDialog = false
+            }
+        )
+    }
+
+    if (showImportConfirmDialog) {
+        ImportConfirmDialog(
+            onDismiss = {
+                showImportConfirmDialog = false
+                pendingImportJson = null
+            },
+            onConfirm = {
+                pendingImportJson?.let { json ->
+                    val success = viewModel.importBackupJson(json)
+                    if (success) {
+                        notificationMessage = "Данные успешно восстановлены"
+                        notificationIsSuccess = true
+                    } else {
+                        notificationMessage = "Не удалось восстановить данные: неверный формат файла"
+                        notificationIsSuccess = false
+                    }
+                }
+                showImportConfirmDialog = false
+                pendingImportJson = null
             }
         )
     }
@@ -382,6 +482,14 @@ fun MainScreen(viewModel: BudgetViewModel) {
             onDismiss = { showBackupDialog = false },
             onExport = { exportLauncher.launch("cashflow_backup_${System.currentTimeMillis()}.json") },
             onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) }
+        )
+    }
+
+    notificationMessage?.let { msg ->
+        InAppNotificationBanner(
+            message = msg,
+            isSuccess = notificationIsSuccess,
+            onDismiss = { notificationMessage = null }
         )
     }
 }
@@ -959,6 +1067,71 @@ private fun CopyFromPreviousMonthDialog(onDismiss: () -> Unit, onConfirm: () -> 
     }
 }
 
+@Composable
+private fun ImportConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = BgCard,
+            border = BorderStroke(1.dp, BorderDark),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Восстановить данные?",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+
+                Text(
+                    text = "Все текущие статьи, операции и уведомления будут заменены данными из резервной копии.",
+                    fontSize = 13.sp,
+                    color = TextSecondary,
+                    lineHeight = 18.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
+                        border = BorderStroke(1.dp, BorderDark),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                    ) {
+                        Text("Отмена", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenAccent, contentColor = Color.Black),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                    ) {
+                        Text("Восстановить", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun FloppyDiskIcon(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {

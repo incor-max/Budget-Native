@@ -375,6 +375,10 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         return repository.exportToJsonString(_uiState.value.database, _uiState.value.notifications)
     }
 
+    fun validateImportJson(jsonString: String): Boolean {
+        return repository.importFromJsonString(jsonString) != null
+    }
+
     fun importBackupJson(jsonString: String): Boolean {
         val res = repository.importFromJsonString(jsonString)
         if (res != null) {
