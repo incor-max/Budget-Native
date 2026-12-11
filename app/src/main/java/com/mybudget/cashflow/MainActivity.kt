@@ -362,6 +362,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
 
     if (showBackupDialog) {
         BackupDialog(
+            viewModel = viewModel,
             onDismiss = { showBackupDialog = false },
             onExport = { exportLauncher.launch("cashflow_backup_${System.currentTimeMillis()}.json") },
             onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) }
@@ -629,7 +630,8 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun BackupDialog(onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
+fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
+    val roundNumbers by viewModel.roundNumbers.collectAsState()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -663,6 +665,37 @@ fun BackupDialog(onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Un
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Импорт JSON из файла", fontWeight = FontWeight.Bold)
                 }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Округлять суммы до целых",
+                        fontSize = 13.sp,
+                        color = Color.White
+                    )
+                    Switch(
+                        checked = roundNumbers,
+                        onCheckedChange = { viewModel.toggleRoundNumbers(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = GreenAccent,
+                            checkedTrackColor = GreenAccent.copy(alpha = 0.5f),
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = BgInput
+                        )
+                    )
+                }
+
+                Text(
+                    text = "Версия 2.0.0",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
 
                 Spacer(modifier = Modifier.height(4.dp))
 

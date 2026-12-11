@@ -31,6 +31,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+
+private fun formatMoney(amount: Double, roundNumbers: Boolean): String {
+    val symbols = DecimalFormatSymbols(Locale("ru", "RU")).apply {
+        groupingSeparator = ' '
+        decimalSeparator = ','
+    }
+    val pattern = if (roundNumbers) "#,##0" else "#,##0.00"
+    val formatter = DecimalFormat(pattern, symbols)
+    return "${formatter.format(amount)} ₽"
+}
+
 private val BudgetGreen = Color(0xFF3FB950)
 private val BudgetRed = Color(0xFFF85149)
 private val BudgetBorder = Color(0xFF30363D)
@@ -38,6 +52,7 @@ private val BudgetBorder = Color(0xFF30363D)
 @Composable
 fun BudgetTab(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
+    val roundNumbers by viewModel.roundNumbers.collectAsState()
     val monthData = viewModel.getCurrentMonthData()
     val monthKey = viewModel.getMonthKey(uiState.currentYear, uiState.currentMonth)
 
@@ -93,9 +108,9 @@ fun BudgetTab(viewModel: BudgetViewModel) {
                     .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                SummaryCard("Доходы", MoneyUtils.format(totalIncomeFact), BudgetGreen, Modifier.weight(1f))
-                SummaryCard("Расходы", MoneyUtils.format(totalExpenseFact), BudgetRed, Modifier.weight(1f))
-                SummaryCard("Остаток", MoneyUtils.format(rollingBalance), balanceColor, Modifier.weight(1f))
+                SummaryCard("Доходы", formatMoney(totalIncomeFact, roundNumbers), BudgetGreen, Modifier.weight(1f))
+                SummaryCard("Расходы", formatMoney(totalExpenseFact, roundNumbers), BudgetRed, Modifier.weight(1f))
+                SummaryCard("Остаток", formatMoney(rollingBalance, roundNumbers), balanceColor, Modifier.weight(1f))
             }
         }
         item {
@@ -108,6 +123,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
                 facts = incomeFacts,
                 totalPlan = totalIncomePlan,
                 totalFact = totalIncomeFact,
+                roundNumbers = roundNumbers,
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("income", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("income", cat) }
             )
@@ -124,6 +140,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
                 totalPlan = totalExpensePlan,
                 totalFact = totalExpenseFact,
                 totalOverrun = totalExpenseOverrun,
+                roundNumbers = roundNumbers,
                 onPlanChange = { cat, valVal -> viewModel.updatePlan("expense", cat, valVal) },
                 onCategoryClick = { cat -> selectedDetailsCat = Pair("expense", cat) }
             )
@@ -140,6 +157,7 @@ fun BudgetTab(viewModel: BudgetViewModel) {
             category = category,
             monthData = monthData,
             version = uiState.version,
+            roundNumbers = roundNumbers,
             onDismiss = { selectedDetailsCat = null },
             onDeleteOp = { viewModel.deleteTransaction(it) }
         )
@@ -276,6 +294,7 @@ fun BudgetSectionCard(
     totalPlan: Double,
     totalFact: Double,
     totalOverrun: Double = 0.0,
+    roundNumbers: Boolean,
     onPlanChange: (String, Double) -> Unit,
     onCategoryClick: (String) -> Unit
 ) {
@@ -347,7 +366,7 @@ fun BudgetSectionCard(
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = MoneyUtils.format(fact),
+                            text = formatMoney(fact, roundNumbers),
                             fontSize = 12.sp,
                             lineHeight = 12.sp,
                             color = if (isOverrun) BudgetRed else TextPrimary,
@@ -357,7 +376,7 @@ fun BudgetSectionCard(
                         )
                         if (isOverrun) {
                             Text(
-                                text = "+${MoneyUtils.format(fact - plan)}",
+                                text = "+${formatMoney(fact - plan, roundNumbers)}",
                                 fontSize = 10.sp,
                                 lineHeight = 12.sp,
                                 color = TextSecondary,
@@ -384,7 +403,7 @@ fun BudgetSectionCard(
                     modifier = Modifier.weight(0.40f)
                 )
                 Text(
-                    text = MoneyUtils.format(totalPlan),
+                    text = formatMoney(totalPlan, roundNumbers),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -399,7 +418,7 @@ fun BudgetSectionCard(
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
-                        text = MoneyUtils.format(totalFact),
+                        text = formatMoney(totalFact, roundNumbers),
                         fontSize = 12.sp,
                         lineHeight = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -409,7 +428,7 @@ fun BudgetSectionCard(
                     )
                     if (type == "expense" && totalOverrun > 0) {
                         Text(
-                            text = "+${MoneyUtils.format(totalOverrun)}",
+                            text = "+${formatMoney(totalOverrun, roundNumbers)}",
                             fontSize = 10.sp,
                             lineHeight = 12.sp,
                             color = TextSecondary,
@@ -431,6 +450,7 @@ fun CategoryDetailsDialog(
     category: String,
     monthData: MonthData,
     version: Long,
+    roundNumbers: Boolean,
     onDismiss: () -> Unit,
     onDeleteOp: (String) -> Unit
 ) {
@@ -508,7 +528,7 @@ fun CategoryDetailsDialog(
                                     ) {
                                         val prefix = if (op.type == "income") "+" else "-"
                                         Text(
-                                            text = "$prefix${MoneyUtils.format(op.amount)}",
+                                            text = "$prefix${formatMoney(op.amount, roundNumbers)}",
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (op.type == "income") BudgetGreen else BudgetRed

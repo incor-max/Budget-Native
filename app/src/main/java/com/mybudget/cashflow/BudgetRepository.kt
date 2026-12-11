@@ -9,6 +9,15 @@ class BudgetRepository(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("budget_app_prefs", Context.MODE_PRIVATE)
     private val DATA_KEY = "budget_app_data"
     private val INITIALIZED_MONTHS_KEY = "initialized_months"
+    private val ROUND_NUMBERS_KEY = "round_numbers_key"
+
+    fun loadRoundNumbers(): Boolean {
+        return prefs.getBoolean(ROUND_NUMBERS_KEY, false)
+    }
+
+    fun saveRoundNumbers(enabled: Boolean) {
+        prefs.edit().putBoolean(ROUND_NUMBERS_KEY, enabled).apply()
+    }
 
     fun loadInitializedMonths(): MutableSet<String> {
         return (prefs.getStringSet(INITIALIZED_MONTHS_KEY, emptySet()) ?: emptySet()).toMutableSet()
