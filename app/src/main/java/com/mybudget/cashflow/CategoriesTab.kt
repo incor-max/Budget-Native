@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -383,6 +384,7 @@ fun AddCategoryDialog(
                             value = name,
                             onValueChange = { name = it },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                             textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                             cursorBrush = SolidColor(CatGreenAccent),
                             modifier = Modifier.fillMaxWidth(),

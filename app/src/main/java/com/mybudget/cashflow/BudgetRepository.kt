@@ -11,8 +11,14 @@ class BudgetRepository(context: Context) {
     private val INITIALIZED_MONTHS_KEY = "initialized_months"
     private val ROUND_NUMBERS_KEY = "round_numbers_key"
 
-    fun loadRoundNumbers(): Boolean {
-        return prefs.getBoolean(ROUND_NUMBERS_KEY, false)
+    private val NOTIFICATION_BANNER_DISMISSED_KEY = "notification_banner_dismissed"
+
+    fun loadNotificationBannerDismissed(): Boolean {
+        return prefs.getBoolean(NOTIFICATION_BANNER_DISMISSED_KEY, false)
+    }
+
+    fun saveNotificationBannerDismissed(dismissed: Boolean) {
+        prefs.edit().putBoolean(NOTIFICATION_BANNER_DISMISSED_KEY, dismissed).apply()
     }
 
     fun saveRoundNumbers(enabled: Boolean) {

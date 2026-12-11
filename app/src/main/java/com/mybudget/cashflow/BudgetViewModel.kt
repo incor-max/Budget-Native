@@ -24,12 +24,12 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(BudgetUiState())
     val uiState: StateFlow<BudgetUiState> = _uiState.asStateFlow()
 
-    private val _roundNumbers = MutableStateFlow(repository.loadRoundNumbers())
-    val roundNumbers: StateFlow<Boolean> = _roundNumbers.asStateFlow()
+    private val _notificationBannerDismissed = MutableStateFlow(repository.loadNotificationBannerDismissed())
+    val notificationBannerDismissed: StateFlow<Boolean> = _notificationBannerDismissed.asStateFlow()
 
-    fun toggleRoundNumbers(enabled: Boolean) {
-        repository.saveRoundNumbers(enabled)
-        _roundNumbers.value = enabled
+    fun toggleNotificationBannerDismissed(dismissed: Boolean) {
+        repository.saveNotificationBannerDismissed(dismissed)
+        _notificationBannerDismissed.value = dismissed
     }
 
     init {

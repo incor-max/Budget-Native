@@ -571,6 +571,7 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
                                 value = comment,
                                 onValueChange = { comment = it },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                 textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                                 cursorBrush = SolidColor(GreenAccent),
                                 modifier = Modifier.fillMaxWidth(),
@@ -634,24 +635,25 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
     val roundNumbers by viewModel.roundNumbers.collectAsState()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = BgCard,
             border = BorderStroke(1.dp, BorderColor),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Резервная копия (JSON)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Резервная копия (JSON)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
 
                 Button(
                     onClick = { onExport(); onDismiss() },
                     colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = AccentGreen),
                     border = BorderStroke(1.dp, BorderColor),
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().height(36.dp)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Экспорт JSON в файл", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Экспорт JSON в файл", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Button(
@@ -659,17 +661,16 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                     colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = AccentBlue),
                     border = BorderStroke(1.dp, BorderColor),
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().height(36.dp)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Импорт JSON из файла", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Импорт JSON из файла", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -681,6 +682,7 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                     Switch(
                         checked = roundNumbers,
                         onCheckedChange = { viewModel.toggleRoundNumbers(it) },
+                        modifier = Modifier.scale(0.85f),
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = GreenAccent,
                             checkedTrackColor = GreenAccent.copy(alpha = 0.5f),
@@ -690,23 +692,24 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                     )
                 }
 
-                Text(
-                    text = "Версия 2.0.0",
-                    fontSize = 12.sp,
-                    color = TextSecondary,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
-                    border = BorderStroke(1.dp, BorderColor),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Закрыть")
+                    Text(
+                        text = "Версия 2.0.0",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+
+                    TextButton(
+                        onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Text("Закрыть", fontSize = 13.sp, color = TextPrimary)
+                    }
                 }
             }
         }

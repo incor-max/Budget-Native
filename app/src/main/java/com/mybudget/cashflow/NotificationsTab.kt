@@ -1,6 +1,8 @@
 package com.mybudget.cashflow
 
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,8 +60,10 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val notifications = remember(uiState.version, uiState.notifications.size) { uiState.notifications.toList() }
     val monthData = remember(uiState.version, uiState.currentYear, uiState.currentMonth) { viewModel.getCurrentMonthData() }
+    val bannerDismissed by viewModel.notificationBannerDismissed.collectAsState()
     var showDialog by remember { mutableStateOf(false) }
     var editingNotification by remember { mutableStateOf<NotificationItem?>(null) }
+    val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize().background(BgMain)) {
         LazyColumn(
@@ -67,6 +71,72 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (!bannerDismissed) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = NotifCardBg),
+                        border = BorderStroke(1.dp, NotifBorderDark),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Настройка автозапуска",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = NotifGreenNeon
+                                )
+                                IconButton(
+                                    onClick = { viewModel.toggleNotificationBannerDismissed(true) },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Скрыть",
+                                        tint = TextSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "На некоторых телефонах (Xiaomi, Realme и др.) для работы уведомлений нужно вручную включить \"Автозапуск\" и снять ограничения батареи в настройках приложения.",
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = TextSecondary
+                            )
+
+                            Button(
+                                onClick = {
+                                    try {
+                                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = android.net.Uri.parse("package:${context.packageName}")
+                                        }
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = NotifGreenNeon, contentColor = Color.Black),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Text("Открыть настройки", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
