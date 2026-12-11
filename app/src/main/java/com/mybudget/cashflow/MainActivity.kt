@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -129,11 +130,19 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 context.contentResolver.openInputStream(uri)?.use { isStream ->
                     BufferedReader(InputStreamReader(isStream, Charsets.UTF_8)).use { reader ->
                         val json = reader.readText()
-                        viewModel.importBackupJson(json)
+                        val success = viewModel.importBackupJson(json)
+                        if (success) {
+                            Toast.makeText(context, "Данные успешно восстановлены", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
+                        }
                     }
+                } ?: run {
+                    Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+                Toast.makeText(context, "Не удалось восстановить данные: неверный формат файла", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -356,7 +365,12 @@ fun MainScreen(viewModel: BudgetViewModel) {
         CopyFromPreviousMonthDialog(
             onDismiss = { showCopyConfirmDialog = false },
             onConfirm = {
-                viewModel.copyFromPreviousMonth()
+                val success = viewModel.copyFromPreviousMonth()
+                if (success) {
+                    Toast.makeText(context, "Статьи перенесены с прошлого месяца", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "В прошлом месяце нет статей для переноса", Toast.LENGTH_SHORT).show()
+                }
                 showCopyConfirmDialog = false
             }
         )
@@ -635,15 +649,48 @@ fun AddTransactionDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit) {
 @Composable
 fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
     val roundNumbers by viewModel.roundNumbers.collectAsState()
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = BgCard,
             border = BorderStroke(1.dp, BorderColor),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Резервная копия (JSON)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Резервная копия (JSON)",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable { onDismiss() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Закрыть",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
 
                 Button(
                     onClick = { onExport(); onDismiss() },
@@ -672,7 +719,9 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -704,14 +753,20 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
+                }
 
-                    TextButton(
-                        onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Text("Закрыть", fontSize = 13.sp, color = TextPrimary)
-                    }
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
+                    border = BorderStroke(1.dp, BorderColor),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Text("Закрыть", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
                 }
             }
         }

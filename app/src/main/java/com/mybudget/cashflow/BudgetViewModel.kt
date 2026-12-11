@@ -266,7 +266,22 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun copyFromPreviousMonth() {
+    fun deleteCategoryByName(type: String, catName: String) {
+        val key = getMonthKey(_uiState.value.currentYear, _uiState.value.currentMonth)
+        val db = _uiState.value.database
+        val monthData = db[key] ?: return
+        val list = if (type == "income") monthData.categories.income else monthData.categories.expense
+        val index = list.indexOf(catName)
+        if (index != -1) {
+            list.removeAt(index)
+            monthData.plans.remove("${type}_${catName}")
+            monthData.operations.removeIf { it.type == type && it.category == catName }
+            save()
+            _uiState.update { it.copy(database = db, version = it.version + 1) }
+        }
+    }
+
+    fun copyFromPreviousMonth(): Boolean {
         val currYear = _uiState.value.currentYear
         val currMonth = _uiState.value.currentMonth
         var prevY = currYear
@@ -278,7 +293,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val prevKey = getMonthKey(prevY, prevM)
         val currKey = getMonthKey(currYear, currMonth)
         val db = _uiState.value.database
-        val prevData = db[prevKey] ?: return
+        val prevData = db[prevKey] ?: return false
 
         val currData = db[currKey] ?: MonthData()
         val copiedCategories = Categories(
@@ -297,6 +312,7 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         repository.saveInitializedMonths(initializedMonths)
         save()
         _uiState.update { it.copy(database = db, version = it.version + 1) }
+        return true
     }
 
     fun syncPreviousMonthCategories() {

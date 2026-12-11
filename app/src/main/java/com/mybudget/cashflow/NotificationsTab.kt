@@ -499,6 +499,7 @@ fun NotificationEditorDialog(
                                     value = customName,
                                     onValueChange = { customName = it },
                                     singleLine = true,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                     textStyle = TextStyle(fontSize = 13.sp, lineHeight = 13.sp, platformStyle = PlatformTextStyle(includeFontPadding = false), color = TextPrimary),
                                     cursorBrush = SolidColor(NotifGreenNeon),
                                     modifier = Modifier.fillMaxWidth(),

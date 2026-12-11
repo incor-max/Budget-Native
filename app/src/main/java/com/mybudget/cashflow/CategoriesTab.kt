@@ -47,6 +47,8 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
         viewModel.getCurrentMonthData()
     }
 
+    var categoryToDelete by remember { mutableStateOf<Pair<String, String>?>(null) } // Pair(type, catName)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -63,15 +65,26 @@ fun CategoriesTab(viewModel: BudgetViewModel) {
             CategorySectionCard(
                 title = "Статьи расходов",
                 items = monthData.categories.expense,
-                onDelete = { index -> viewModel.deleteCategory("expense", index) }
+                onDelete = { catName -> categoryToDelete = "expense" to catName }
             )
 
             CategorySectionCard(
                 title = "Статьи доходов",
                 items = monthData.categories.income,
-                onDelete = { index -> viewModel.deleteCategory("income", index) }
+                onDelete = { catName -> categoryToDelete = "income" to catName }
             )
         }
+    }
+
+    categoryToDelete?.let { (type, catName) ->
+        DeleteCategoryConfirmDialog(
+            categoryName = catName,
+            onDismiss = { categoryToDelete = null },
+            onConfirm = {
+                viewModel.deleteCategoryByName(type, catName)
+                categoryToDelete = null
+            }
+        )
     }
 }
 
@@ -197,7 +210,7 @@ fun StarrySkyDecorativeOverlay(modifier: Modifier = Modifier) {
 private fun CategorySectionCard(
     title: String,
     items: List<String>,
-    onDelete: (Int) -> Unit
+    onDelete: (String) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -227,7 +240,7 @@ private fun CategorySectionCard(
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items.forEachIndexed { index, catName ->
+                    items.forEach { catName ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -252,7 +265,7 @@ private fun CategorySectionCard(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(CircleShape)
-                                    .clickable { onDelete(index) },
+                                    .clickable { onDelete(catName) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -263,6 +276,73 @@ private fun CategorySectionCard(
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DeleteCategoryConfirmDialog(
+    categoryName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = BgCard,
+            border = BorderStroke(1.dp, CatBorderDark),
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Удалить статью?",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+
+                Text(
+                    text = "Вместе со статьёй «$categoryName» будут безвозвратно удалены все связанные с ней операции.",
+                    fontSize = 13.sp,
+                    color = TextSecondary,
+                    lineHeight = 18.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = BgInput, contentColor = TextPrimary),
+                        border = BorderStroke(1.dp, CatBorderDark),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Text("Отмена", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(containerColor = CatRedCross, contentColor = Color.White),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Text("Удалить", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
