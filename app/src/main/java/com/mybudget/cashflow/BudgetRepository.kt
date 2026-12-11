@@ -24,6 +24,9 @@ class BudgetRepository(context: Context) {
     fun saveRoundNumbers(enabled: Boolean) {
         prefs.edit().putBoolean(ROUND_NUMBERS_KEY, enabled).apply()
     }
+    fun loadRoundNumbers(): Boolean {
+        return prefs.getBoolean(ROUND_NUMBERS_KEY, false)
+    }
 
     fun loadInitializedMonths(): MutableSet<String> {
         return (prefs.getStringSet(INITIALIZED_MONTHS_KEY, emptySet()) ?: emptySet()).toMutableSet()
