@@ -200,12 +200,16 @@ fun MainScreen(viewModel: BudgetViewModel) {
                 context.contentResolver.openInputStream(uri)?.use { isStream ->
                     BufferedReader(InputStreamReader(isStream, Charsets.UTF_8)).use { reader ->
                         val json = reader.readText()
-                        // Validate JSON and structure before showing confirmation dialog
-                        val isValid = viewModel.validateImportJson(json)
-                        if (isValid) {
-                            pendingImportJson = json
-                            showImportConfirmDialog = true
-                        } else {
+                        try {
+                            val isValid = viewModel.validateImportJson(json)
+                            if (isValid) {
+                                pendingImportJson = json
+                                showImportConfirmDialog = true
+                            } else {
+                                notificationMessage = "Не удалось восстановить данные: неверный формат файла"
+                                notificationIsSuccess = false
+                            }
+                        } catch (e: Exception) {
                             notificationMessage = "Не удалось восстановить данные: неверный формат файла"
                             notificationIsSuccess = false
                         }

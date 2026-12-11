@@ -295,6 +295,10 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         val db = _uiState.value.database
         val prevData = db[prevKey] ?: return false
 
+        if (prevData.categories.income.isEmpty() && prevData.categories.expense.isEmpty()) {
+            return false
+        }
+
         val currData = db[currKey] ?: MonthData()
         val copiedCategories = Categories(
             income = prevData.categories.income.toMutableList(),
