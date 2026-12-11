@@ -204,6 +204,7 @@ fun MainScreen(viewModel: BudgetViewModel) {
                             val isValid = viewModel.validateImportJson(json)
                             if (isValid) {
                                 pendingImportJson = json
+                                showBackupDialog = false
                                 showImportConfirmDialog = true
                             } else {
                                 notificationMessage = "Не удалось восстановить данные: неверный формат файла"
@@ -855,19 +856,7 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Версия 2.0.0",
-                        fontSize = 11.sp,
-                        color = TextSecondary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
                     onClick = onDismiss,
@@ -880,6 +869,16 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                 ) {
                     Text("Закрыть", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
                 }
+
+                Text(
+                    text = "Версия 2.0.0",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
             }
         }
     }
