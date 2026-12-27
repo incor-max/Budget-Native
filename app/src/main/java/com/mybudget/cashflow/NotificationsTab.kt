@@ -3,6 +3,9 @@ package com.mybudget.cashflow
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +49,15 @@ private val NotifBorderDark = Color(0xFF30363D)
 private val NotifPlateBg = Color(0xFF0D1117)
 private val NotifGreenNeon = Color(0xFF1ED760)
 
+private val notifDecimalSymbols = DecimalFormatSymbols(Locale("ru", "RU")).apply {
+    groupingSeparator = ' '
+}
+private val notifDecimalFormatter = DecimalFormat("#,##0.##", notifDecimalSymbols)
+
+private fun formatNotifAmount(amount: Double): String {
+    return "${notifDecimalFormatter.format(amount)} ₽"
+}
+
 private val AdvanceDayOptions = listOf(
     0 to "День в день",
     1 to "За 1 дн.",
@@ -57,7 +69,17 @@ private val AdvanceDayOptions = listOf(
 @Composable
 fun NotificationsTab(viewModel: BudgetViewModel) {
     val uiState by viewModel.uiState.collectAsState()
-    val notifications = remember(uiState.version, uiState.notifications.size) { uiState.notifications.toList() }
+    val notifications = remember(uiState.version, uiState.notifications.size) { 
+        uiState.notifications.sortedWith(
+            compareBy<NotificationItem> { it.day }
+                .thenBy { 
+                    val parts = it.time.split(":")
+                    val h = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                    val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                    h * 60 + m
+                }
+        )
+    }
     val monthData = remember(uiState.version, uiState.currentYear, uiState.currentMonth) { viewModel.getCurrentMonthData() }
     val bannerDismissed by viewModel.notificationBannerDismissed.collectAsState()
     var showDialog by remember { mutableStateOf(false) }
@@ -243,7 +265,7 @@ private fun NotificationItemCard(
         notif.amount ?: 0.0
     }
 
-    val amountText = if (actualAmount > 0.0) MoneyUtils.format(actualAmount) else "0 ₽"
+    val amountText = if (actualAmount > 0.0) formatNotifAmount(actualAmount) else "0 ₽"
 
     val advLabels = (if (notif.advanceDays.isEmpty()) listOf(0) else notif.advanceDays).distinct().sorted().map { d ->
         AdvanceDayOptions.firstOrNull { it.first == d }?.second ?: "За $d дн."
