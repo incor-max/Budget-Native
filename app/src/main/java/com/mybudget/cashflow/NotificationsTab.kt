@@ -130,7 +130,7 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
                             }
 
                             Text(
-                                text = "На некоторых телефонах (Xiaomi / POCO, Realme и др.) для работы уведомлений нужно вручную включить «Автозапуск» (Настройки → Приложения → Фоновый автозапуск) и снять ограничения батареи.",
+                                text = "На телефонах Xiaomi, POCO, Realme и др. для стабильной работы напоминаний разрешите автозапуск в фоне и отключите экономию заряда.",
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 color = TextSecondary
