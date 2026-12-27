@@ -877,7 +877,7 @@ fun BackupDialog(viewModel: BudgetViewModel, onDismiss: () -> Unit, onExport: ()
                 }
 
                 Text(
-                    text = "Версия 2.0.0",
+                    text = "Версия 2.0.1",
                     fontSize = 12.sp,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
