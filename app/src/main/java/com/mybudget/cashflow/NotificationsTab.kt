@@ -1,6 +1,7 @@
 package com.mybudget.cashflow
 
 import android.app.TimePickerDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
 import java.text.DecimalFormat
@@ -129,7 +130,7 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
                             }
 
                             Text(
-                                text = "На некоторых телефонах (Xiaomi, Realme и др.) для работы уведомлений нужно вручную включить \"Автозапуск\" и снять ограничения батареи в настройках приложения.",
+                                text = "На некоторых телефонах (Xiaomi / POCO, Realme и др.) для работы уведомлений нужно вручную включить «Автозапуск» (Настройки → Приложения → Фоновый автозапуск) и снять ограничения батареи.",
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 color = TextSecondary
@@ -138,12 +139,32 @@ fun NotificationsTab(viewModel: BudgetViewModel) {
                             Button(
                                 onClick = {
                                     try {
-                                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                            data = android.net.Uri.parse("package:${context.packageName}")
-                                        }
+                                        val intent = Intent().setComponent(
+                                            ComponentName(
+                                                "com.miui.securitycenter",
+                                                "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                                            )
+                                        )
                                         context.startActivity(intent)
                                     } catch (e: Exception) {
-                                        e.printStackTrace()
+                                        try {
+                                            val intent = Intent().setComponent(
+                                                ComponentName(
+                                                    "com.coloros.safecenter",
+                                                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+                                                )
+                                            )
+                                            context.startActivity(intent)
+                                        } catch (e2: Exception) {
+                                            try {
+                                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                    data = android.net.Uri.parse("package:${context.packageName}")
+                                                }
+                                                context.startActivity(intent)
+                                            } catch (e3: Exception) {
+                                                e3.printStackTrace()
+                                            }
+                                        }
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = NotifGreenNeon, contentColor = Color.Black),

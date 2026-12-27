@@ -14,6 +14,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.Calendar
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 class NotificationReceiver : BroadcastReceiver() {
 
@@ -120,6 +123,10 @@ class NotificationReceiver : BroadcastReceiver() {
 }
 
 object NotificationScheduler {
+    private val notifDecimalSymbols = DecimalFormatSymbols(Locale("ru", "RU")).apply {
+        groupingSeparator = ' '
+    }
+    private val notifDecimalFormatter = DecimalFormat("#,##0.##", notifDecimalSymbols)
     const val CHANNEL_ID = "cashflow_payment_reminders"
     const val CHANNEL_NAME = "Напоминания о платежах"
 
@@ -240,18 +247,19 @@ object NotificationScheduler {
             ?: item.category?.takeIf { it.isNotBlank() }
             ?: "Платёж"
 
-        val title = when (advDays) {
-            0 -> "Напоминание: $baseName"
-            1 -> "Завтра платёж: $baseName"
-            else -> "Через $advDays дн. платёж: $baseName"
+        val formattedAmount = if (item.amount != null) {
+            notifDecimalFormatter.format(item.amount)
+        } else {
+            "0"
         }
 
-        val amountText = if (item.amount != null && item.amount > 0.0) {
-            "Сумма: ${MoneyUtils.format(item.amount)} • "
+        val title = "$baseName — ${formattedAmount} ₽"
+
+        val body = if (advDays == 0) {
+            "Оплата запланирована на сегодня"
         } else {
-            ""
+            "Оплата запланирована на ${item.day}-е число"
         }
-        val body = "${amountText}Дата оплаты: ${item.day}-го числа в ${item.time}"
 
         val intent = Intent(context, NotificationReceiver::class.java).apply {
             putExtra(EXTRA_NOTIF_ID, item.id)
